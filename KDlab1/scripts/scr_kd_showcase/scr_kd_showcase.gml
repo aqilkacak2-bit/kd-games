@@ -63,7 +63,7 @@ function kd_showcase_hovered()
     var _hit = noone;
     with (obj_showcase)
     {
-        if (point_in_rectangle(mouse_x, mouse_y, bbox_left - 2, bbox_top - 2, bbox_right + 2, bbox_bottom + 2)) _hit = id;
+        if (point_in_rectangle(kd_mouse_wx(), kd_mouse_wy(), bbox_left - 2, bbox_top - 2, bbox_right + 2, bbox_bottom + 2)) _hit = id;
     }
     return _hit;
 }

@@ -1,0 +1,13 @@
+/// obj_room_npc - Create: a person standing in a generated room. Walk up + E = talk (scr_kd_dialog).
+/// has_key = true (set by obj_room_gen) -> they give you the key to this room's SEALED vault.
+look      = kd_look_random();
+look.acc  = 0;                    // (no masks on room NPCs - their face shows)
+var _n    = kd_room_npc_names();
+npc_name  = _n[irandom(array_length(_n) - 1)];
+has_key   = false;
+key_given = false;
+talked    = false;
+facing    = choose(-1, 1);
+t         = irandom(100);
+near      = false;
+tag_a     = 0;                    // the TALK tag fades in / out

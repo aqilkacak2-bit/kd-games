@@ -3,9 +3,9 @@
 function kd_globals_init()
 {
     if (!variable_global_exists("kd_look"))       global.kd_look = kd_look_copy(kd_preset_get(0).look);   // what you wear
-    if (!variable_global_exists("kd_weapon"))     global.kd_weapon = "smg";    // you start with all 12 weapons, SMG in hand
+    if (!variable_global_exists("kd_weapon"))     global.kd_weapon = "smg";    // the SMG in hand
     if (!variable_global_exists("kd_weapon_out")) global.kd_weapon_out = true; // Q holsters / draws
-    if (!variable_global_exists("kd_owned"))      global.kd_owned = kd_weapon_order();   // every weapon, from the start
+    if (!variable_global_exists("kd_owned"))      global.kd_owned = kd_weapon_starters();   // only the starter; the rest are found in crates
     if (!variable_global_exists("kd_prev_room"))  global.kd_prev_room = -1;    // room you came from (doors)
     if (!variable_global_exists("kd_grenades"))   global.kd_grenades = 5;      // hand grenades (G), refill from item boxes
     if (!variable_global_exists("kd_arrive_fx"))  global.kd_arrive_fx = false; // power-up when you arrive after choosing a character

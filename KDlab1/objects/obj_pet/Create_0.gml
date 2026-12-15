@@ -15,3 +15,8 @@ beam_x   = 0;
 beam_y   = 0;
 rockets  = [];         // rocketbot: { x, y, dir, life }
 carry    = noone;      // coinbot: the coin it is bringing back
+wild     = false;      // true = asleep in a room (obj_room_gen): stand by it + E to wake it, then it follows you
+home_y   = 0;          // wild: where it hovers
+pet_key  = "";         // wild: its key in the room's floor node (so it stays gone once taken)
+near     = false;
+tag_a    = 0;

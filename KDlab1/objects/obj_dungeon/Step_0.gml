@@ -15,8 +15,16 @@ for (var _i = array_length(queue) - 1; _i >= 0; _i--)
     }
 }
 
-// everyone down: the exit opens
-if (!cleared && t > 40 && array_length(queue) == 0 && !instance_exists(obj_enemy))
+// everyone down: a second wave, or the exit opens
+if (!cleared && t > 40 && array_length(queue) == 0 && !instance_exists(obj_enemy) && waves > 0)
+{
+    waves -= 1;
+    kd_arena_wave(max(2, ceil(wave_n / 2)));
+    banner   = "WAVE 2";
+    banner_t = 90;
+    kd_sfx(snd_ui_open);
+}
+else if (!cleared && t > 40 && array_length(queue) == 0 && !instance_exists(obj_enemy))
 {
     cleared  = true;
     banner   = (type == "boss") ? "BOSS DOWN - walk into the portal" : "ROOM CLEAR";

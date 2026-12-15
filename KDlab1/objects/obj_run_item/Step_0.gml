@@ -4,7 +4,7 @@ near = false;
 if (!kd_run_active() || !instance_exists(obj_player)) exit;
 var _p = instance_find(obj_player, 0);
 near = abs(_p.x - x) < 18 && abs(_p.y - y) < 24;
-if (near && !global.ui_block && keyboard_check_pressed(ord("E")))
+if (near && !global.ui_block && kd_use_pressed())
 {
     if (price > global.kd_run.coins)
     {

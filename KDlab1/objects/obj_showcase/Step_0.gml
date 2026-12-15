@@ -17,4 +17,4 @@ if (hover && mouse_check_button_pressed(mb_left)) kd_showcase_open(id);
 // or stand at it and press E (doors keep E when you are next to one)
 var _free = !variable_global_exists("ui_block") || !global.ui_block;
 var _no_station = !instance_exists(obj_game) || obj_game.near_station == noone;
-if (near && _free && _no_station && keyboard_check_pressed(ord("E"))) kd_showcase_open(id);
+if (near && _free && _no_station && kd_use_pressed()) kd_showcase_open(id);

@@ -23,6 +23,7 @@ skid_v        = 0;         // skid speed after a dash
 step_prev_frame = -1;      // for footstep sounds
 
 // both arms are always there (obj_hand). Without a weapon they swing from the shoulders.
+tumble = undefined;      // blast tumble (scr_kd_weapons)
 hand = instance_create_depth(x, y, depth - 2, obj_hand);
 hand.owner = id;
 hand.side  = "front";
@@ -37,10 +38,23 @@ climb_speed  = 1.0;
 stairs_speed = 0.8;
 grav         = 0.25;
 jump_speed   = 3.6;
+// facial expression emotes (scr_kd_emote): hold Z for the wheel
+emote       = "";     // "" = normal face
+emote_t     = 0;
+emote_wheel = false;
+emote_sel   = -1;
+// grappling hook (scr_kd_grapple): the hook out, and the swing speed you keep after letting go
+grapple = noone;
+fling_h = 0;
+// squash & stretch (drawn by kd_squash_draw_begin): sq_y > 1 = tall + thin, < 1 = short + wide
+sq_y = 1;
+sq_x = 1;
+sq_v = 0;
 max_fall     = 5;
 hsp = 0;
 vsp = 0;
 on_ground = false;
+drop_t    = 0;            // frames left of falling through one-way platforms (scr_kd_oneway)
 
 // "normal" = walking/jumping, "ladder" = climbing, "stairs" = walking on stairs
 mode   = "normal";
@@ -69,6 +83,7 @@ hp        = hp_max;
 hurt_t    = 0;
 invul     = 0;
 hit_flash = 0;
+hit_blink = 0;       // after a hit: the whole player flickers see-through for a moment (kd_player_blink_alpha)
 
 // abilities: F = shield dome (shield.ts), H = heal (heal.ts)
 shield_fx = noone;
@@ -90,6 +105,10 @@ trail_t      = 0;
 trail_ground = true;
 trail_frame  = 0;
 kd_skills_apply(id);
+// web build: the room's other objects can reach this player BEFORE this Create runs (every instance is placed first,
+// then the Create events run) - what they wanted to set waits in these, and is applied now
+if (variable_instance_exists(id, "hp_carry")) { hp = clamp(hp_carry, 1, hp_max); }
+if (variable_instance_exists(id, "arrive_vsp")) { vsp = arrive_vsp; }
 
 // jetpack (skill tree: Jetpack) - hold SPACE in the air
 jet_fuel_max = 120;          // steps of flying on a full tank (2 seconds)

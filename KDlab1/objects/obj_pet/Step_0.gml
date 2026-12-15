@@ -1,5 +1,35 @@
 /// obj_pet - Step
 t += 1;
+if (wild)
+{
+    // asleep: hover low with a slow bob; stand by it + E = it wakes up and joins you
+    y = home_y + sin(t / 30) * 2;
+    near = false;
+    if (instance_exists(obj_player))
+    {
+        var _wp = instance_find(obj_player, 0);
+        near = abs(_wp.x - x) < 24 && abs(_wp.y - 12 - y) < 30;
+        if (near && !global.ui_block && !kd_dlg_active() && kd_use_pressed())
+        {
+            wild = false;
+            array_push(kd_found_pets(), kind);
+            if (instance_exists(obj_room_gen) && is_struct(obj_room_gen.my_node))
+            {
+                var _nd = obj_room_gen.my_node;
+                if (!variable_struct_exists(_nd, "pets_got")) _nd.pets_got = {};
+                variable_struct_set(_nd.pets_got, pet_key, true);
+            }
+            idx = kd_tame_pet_count() - 1;
+            kd_sfx(snd_levelup, 0);
+            kd_toast("LUCKY! " + kd_pet_name(kind) + " woke up and joined you", make_colour_rgb(120, 236, 120));
+            var _f = instance_create_depth(x, y, -20, obj_kd_fx);
+            _f.kind = "boom";
+            _f.r    = 14;
+        }
+    }
+    tag_a = lerp(tag_a, (near && !global.ui_block) ? 1 : 0, 0.14);
+    exit;
+}
 if (!instance_exists(obj_player)) exit;
 var _p = instance_find(obj_player, 0);
 face = _p.facing;
@@ -74,7 +104,7 @@ switch (kind)
     case "shieldbot":
         with (obj_enemy_shot)
         {
-            if (point_distance(x, y, other.x, other.y) < 9)
+            if (puddle <= 0 && point_distance(x, y, other.x, other.y) < 9)
             {
                 kd_vfx_impact(x, y, dir, false, -1, 0, 100000, 0.4);
                 kd_sfx_p(snd_ricochet, 1.6, 0.1, 0.4);

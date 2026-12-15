@@ -1,30 +1,106 @@
 /// obj_game - Step
-var _mx = device_mouse_x_to_gui(0);
-var _my = device_mouse_y_to_gui(0);
+kd_net_step();
+try { kd_img_step(); } catch (_e) { }   // HEAD IMAGE (scr_kd_img)
+             // online KD Lobby (scr_kd_net) - runs even while paused
+kd_window_step();          // resizable window: keep the game + GUI letterboxed together, F11 = fullscreen (scr_kd_window)
+
+// ---- SETTINGS PAUSES THE GAME (scr_kd_inv): every other instance is frozen (deactivated) and the last frame is
+// drawn instead of the room, so while it is open only the settings panel (and typing your name) runs here
+if (settings_open && !set_paused) kd_set_pause(true);
+if (set_paused)
+{
+    var _pmx = kd_gui_mx(0), _pmy = kd_gui_my(0);
+    var _pclick = mouse_check_button_pressed(mb_left);
+    if (kd_touch_on()) { _pclick = tap_pend; if (_pclick) { var _tp = kd_tap_pos(); _pmx = _tp[0]; _pmy = _tp[1]; } tap_pend = kd_tap_released(); }   // (a tap: one step late, see below)
+    blink += 1;
+    set_pause_t += 1;
+    if (set_pause_t < 8) _pclick = false;                    // (the finger that opened it lifting is not a tap on the panel)
+    if (!settings_open) kd_set_pause(false);                 // (closed from somewhere else)
+    else if (name_editing) kd_name_edit_step(_pmx, _pmy, _pclick);
+    else if (kd_key_pressed(vk_escape)) { settings_open = false; kd_sfx(snd_ui_close); }
+    else if (_pclick && point_in_rectangle(_pmx, _pmy, gear_btn[0], gear_btn[1], gear_btn[2], gear_btn[3])) settings_open = false;
+    else kd_set_step(_pmx, _pmy, _pclick);
+    if (!settings_open) kd_set_pause(false);                 // closed: everything comes back as it was
+    global.ui_block = true;
+    exit;
+}
+global.kd_frame += 1;      // step counter for the cloth springs (scr_kd_character)
+kd_buff_step();            // timed buffs / debuffs (scr_kd_buffs)
+kd_dlg_step();             // NPC dialogue box: typing, E / SPACE = next (scr_kd_dialog)
+kd_tip_scan();             // first time next to a pickup: BYTE flies in with a tip (scr_kd_tutorial)
+kd_touch_step();           // mobile / HTML5 touch controls, F8 to test on PC (scr_kd_touch)
+if (os_browser != browser_not_a_browser && kd_audio_ok() && (current_time mod 1000) < 20) { kd_music_update(); kd_ambience_update(); }   // web: (re)start the music once the browser lets the game play sound
+if (instance_exists(obj_light) && !instance_exists(obj_light_layer)) instance_create_depth(0, 0, -9000, obj_light_layer);   // lights in this room (scr_kd_light)
+var _mx = kd_gui_mx(0);
+var _my = kd_gui_my(0);
 var _click = mouse_check_button_pressed(mb_left);
+// touch screens: a menu tap counts when the finger LIFTS - on many phones the finger's position isn't updated yet
+// on the frame it lands, so the press would hit wherever the last finger was (the creator's LET'S GO missed)
+// ...and it is used ONE step later: a quick tap can land and lift in the same step, before the phone has moved the
+// finger's position there - read straight away it hit the LAST tap's spot (menus needed two taps)
+// (any finger slot: phone browsers don't always give a new touch slot 0 - a tap on slot 1+ used to be ignored)
+if (kd_touch_on()) { _click = tap_pend; if (_click) { var _tp = kd_tap_pos(); _mx = _tp[0]; _my = _tp[1]; } tap_pend = kd_tap_released() && !global.kd_tap_eaten && !global.kd_actmenu; }
+if (global.kd_tap_eaten || global.kd_actmenu) _click = false;      // the tap went to a touch button / the MENU panel (scr_kd_touch)
+if (!set_paused && kd_vc_gui_step(_mx, _my, _click)) _click = false;    // photo / mic / sound buttons (scr_kd_img)
+if (!set_paused && kd_net_gui_step(_mx, _my, _click)) _click = false;   // online duel buttons (scr_kd_net)
 var _was_blocked = global.ui_block;
 blink += 1;
 select_t += 1;
+
+// KD Lobby intro (scr_kd_camera): any key / click skips it
+kd_intro_step();
 
 // is the mouse over a HUD button? (then the gun does not fire)
 global.mouse_over_ui = point_in_rectangle(_mx, _my, discord_btn[0], discord_btn[1], gear_btn[2], gear_btn[3])
                     || (kd_showcase_hovered() != noone);     // showcase links are clickable
 
-// K = skill tree
+// CHARACTER menu (scr_kd_inv): I = Bag tab, K = Skills tab (the skill tree). "skills_open" = the menu is open.
 if (global.kd_chip_flash > 0) global.kd_chip_flash -= 1;
-if (keyboard_check_pressed(ord("K")) && !chat_typing && !name_editing && !settings_open && !panel_open && !select_open && !pets_open && !shop_open)
+var _ik = kd_key_pressed(ord("I")), _kk = kd_key_pressed(ord("K"));
+if ((_ik || _kk) && instance_exists(obj_player) && !kd_intro_active() && !wp_open && !chat_typing && !name_editing && !settings_open && !panel_open && !select_open && !pets_open && !shop_open)
 {
-    skills_open = !skills_open;
-    st_hover = "";
-    kd_sfx(skills_open ? snd_ui_open : snd_ui_close);
+    kd_inv_key(_kk ? 1 : 0);
 }
-else if (skills_open) kd_skilltree_step(_mx, _my, _click);
+else if (skills_open) kd_inv_step(_mx, _my, _click);
+
+// TAB (or click the weapon slot) = weapon locker (scr_kd_ui)
+var _wp_stepped = false;
+if (wp_open) { kd_wp_step(_mx, _my, _click); _wp_stepped = true; }
+else if (instance_exists(obj_player) && !kd_intro_active() && !chat_typing && !name_editing && !settings_open && !panel_open
+         && !select_open && !pets_open && !shop_open && !skills_open
+         && (kd_key_pressed(vk_tab) || (_click && is_array(wslot) && point_in_rectangle(_mx, _my, wslot[0], wslot[1], wslot[2], wslot[3]))))
+{
+    kd_wp_open();
+    _wp_stepped = true;
+}
+if (is_array(wslot) && point_in_rectangle(_mx, _my, wslot[0], wslot[1], wslot[2], wslot[3])) global.mouse_over_ui = true;
+
+// GEAR (scr_kd_gear): regen, and the DROP buttons on the gear cards in the HUD
+kd_gear_step();
+for (var _gb = 0; _gb < array_length(global.kd_gear_btns); _gb++)
+{
+    var _b = global.kd_gear_btns[_gb];
+    if (!point_in_rectangle(_mx, _my, _b[0], _b[1], _b[2], _b[3])) continue;
+    global.mouse_over_ui = true;                                  // the gun does not fire
+    if (_click && !global.ui_block) { kd_gear_drop(_b[4]); global.kd_gear_btns = []; }
+    break;
+}
+
+// Stats / Inventory / Equipment side panel (scr_kd_sidebar): I or its button = minimise, click a weapon = equip
+kd_sidebar_step(_mx, _my, _click);
 
 // shader flash fades out
 if (global.kd_flash > 0) global.kd_flash = max(0, global.kd_flash - 0.04);
 
+// F9 = the room generation test room (rm_gen_test, F5 there = a new room) and back to the KD Lobby
+if (kd_key_pressed(vk_f9) && !chat_typing && !name_editing && room != rm_title)
+{
+    if (kd_gen_room()) room_goto(rm_lobby); else kd_gen_next(false);     // (scr_kd_gen: a random-shaped room)
+    exit;
+}
+
 // F2 = next shader look (any time you are not typing)
-if (keyboard_check_pressed(vk_f2) && !chat_typing && !name_editing)
+if (kd_key_pressed(vk_f2) && !chat_typing && !name_editing)
 {
     global.kd_shader = (global.kd_shader + 1) mod 4;
     kd_toast("Shader: " + shader_names[global.kd_shader] + "   (F2)", c_white);
@@ -32,21 +108,13 @@ if (keyboard_check_pressed(vk_f2) && !chat_typing && !name_editing)
 }
 
 // M = lab map: corner -> big -> minimised
-if (keyboard_check_pressed(ord("M")) && !chat_typing && !name_editing)
+if (kd_key_pressed(ord("M")) && !chat_typing && !name_editing)
 {
     global.kd_minimap = (global.kd_minimap + 1) mod 3;
     kd_sfx(snd_ui_click);
 }
 
-// screen shake from rockets / explosions (moves the view port a few pixels)
-if (global.kd_shake > 0)
-{
-    global.kd_shake = max(0, global.kd_shake - 0.6);
-    var _amp = global.kd_shake;
-    view_set_xport(0, round(random_range(-_amp, _amp)));
-    view_set_yport(0, round(random_range(-_amp, _amp)));
-    if (global.kd_shake == 0) { view_set_xport(0, 0); view_set_yport(0, 0); }
-}
+// screen shake: kd_shake() / kd_cam_kick(), applied by the camera in End Step (scr_kd_camera)
 
 // daily login bonus shortly after start
 if (alarm_daily > 0)
@@ -64,6 +132,9 @@ for (var _i = array_length(global.kd_toasts) - 1; _i >= 0; _i--)
 if (global.kd_chat_log_timer > 0) global.kd_chat_log_timer -= 1;
 with (obj_player) if (bubble_timer > 0) bubble_timer -= 1;
 with (obj_kd_npc) if (bubble_timer > 0) bubble_timer -= 1;
+kd_boss_intro_step();      // the cinematic boss intro banner (scr_kd_boss_intro)
+kd_robot_test_step();      // TEST: the robot boss in the KD Lobby (scr_kd_robot)
+kd_robot_e_lobby_step();   // flying robot minions in the KD Lobby (scr_kd_robot_enemy)
 
 // NPC replies (small delay so it feels like they are typing)
 for (var _i = array_length(pending) - 1; _i >= 0; _i--)
@@ -84,32 +155,31 @@ for (var _i = array_length(pending) - 1; _i >= 0; _i--)
 }
 
 // ================= INPUT =================
-if (name_editing)
+// phones (web): the game's typing bar answered (scr_kd_img kd_txt_ask) - the same as the Async Dialog event
+if (txt_req == KD_TXT_REQ)
 {
-    // typing a new player name (from the settings panel)
-    chat_text = string_copy(keyboard_string, 1, 16);
-    keyboard_string = chat_text;
-    if (keyboard_check_pressed(vk_enter))
-    {
-        if (string_replace_all(chat_text, " ", "") != "") global.kd_name = chat_text;
-        name_editing = false;
-        keyboard_string = "";
-    }
-    else if (keyboard_check_pressed(vk_escape))
-    {
-        name_editing = false;
-        keyboard_string = "";
-    }
+    var _ks = kd_txt_state();
+    if (_ks == 2 || _ks == 3) { txt_val = kd_txt_get(); txt_done = (_ks == 2) ? 1 : 2; txt_req = -1; }
+    else if (!name_editing && !chat_typing) { kd_txt_close(); txt_req = -1; }
 }
+if (!name_editing && !chat_typing) txt_done = 0;        // (an answer from the phone's text box that nothing waits for any more)
+if (name_editing) kd_name_edit_step(_mx, _my, _click);
 else if (chat_typing)
 {
+    // phones: the phone's own text box (get_string_async, Async Dialog event)
+    if (kd_touch_on() && txt_req == -1 && txt_done == 0) txt_req = (global.kd_photo_pend != "") ? kd_txt_ask("Photo caption", "", 40, false) : kd_txt_ask("Say something", "", 60, true);
+    if (txt_done == 1) keyboard_string = string(txt_val);
     chat_text = string_copy(keyboard_string, 1, 60);
     keyboard_string = chat_text;
+    var _tdone = txt_done;
+    txt_done = 0;
+    var _tw = (txt_req != -1);                          // phones: the text box is up - only its OK / Cancel ends this
 
-    if (keyboard_check_pressed(vk_enter))
+    if ((!_tw && kd_key_pressed(vk_enter)) || _tdone == 1)
     {
         chat_typing = false;
         keyboard_string = "";
+        if (global.kd_photo_pend != "") { global.kd_photo_cap = string_copy(chat_text, 1, 40); chat_text = ""; }   // it was the caption for a photo (scr_kd_img)
         if (string_replace_all(chat_text, " ", "") != "")
         {
             var _msg = chat_text;
@@ -119,6 +189,7 @@ else if (chat_typing)
                 bubble_timer = global.kd_bubble_time * 60;
             }
             kd_chat_add(global.kd_name, _msg, c_white);
+            kd_net_chat(_msg);                  // online KD Lobby: the others see it too
             kd_sfx(snd_chat_send, 0.03);
             if (kd_discord_bridge_on()) discord_req = kd_discord_post(global.kd_name, _msg);
 
@@ -140,7 +211,7 @@ else if (chat_typing)
         }
         chat_text = "";
     }
-    else if (keyboard_check_pressed(vk_escape) || (_click && !point_in_rectangle(_mx, _my, 16, 720 - 64, 660, 720 - 16)))
+    else if (_tdone == 2 || (!_tw && (kd_key_pressed(vk_escape) || (_click && !point_in_rectangle(_mx, _my, 16, 720 - 64, 660, 720 - 16)))))
     {
         chat_typing = false;
         chat_text = "";
@@ -149,122 +220,19 @@ else if (chat_typing)
 }
 else if (settings_open)
 {
-    if (keyboard_check_pressed(vk_escape)) { settings_open = false; kd_sfx(snd_ui_close); }
-    if (_click)
-    {
-        for (var _r = 0; _r < array_length(set_rows); _r++)
-        {
-            var _bx1 = set_x1 + set_w - 190;
-            var _by1 = set_y1 + 76 + _r * 46;
-            if (point_in_rectangle(_mx, _my, _bx1, _by1, _bx1 + 160, _by1 + 34))
-            {
-                kd_sfx(snd_ui_click);
-                switch (set_rows[_r])
-                {
-                    case "name":
-                        name_editing = true;
-                        keyboard_string = global.kd_name;
-                        chat_text = global.kd_name;
-                        break;
-                    case "bubbles": global.kd_show_bubbles = !global.kd_show_bubbles; break;
-                    case "log":     global.kd_show_log = !global.kd_show_log; break;
-                    case "time":
-                        if (global.kd_bubble_time == 3) global.kd_bubble_time = 5;
-                        else if (global.kd_bubble_time == 5) global.kd_bubble_time = 8;
-                        else global.kd_bubble_time = 3;
-                        break;
-                    case "npc":     global.kd_npc_replies = !global.kd_npc_replies; break;
-                    case "shader":  global.kd_shader = (global.kd_shader + 1) mod 4; break;
-                    case "sfx":
-                        global.kd_sfx_vol -= 0.25;
-                        if (global.kd_sfx_vol < 0) global.kd_sfx_vol = 1;
-                        audio_sound_gain(snd_lab_hum, 0.35 * global.kd_sfx_vol, 0);
-                        kd_ambience_update();
-                        break;
-                    case "hum":     global.kd_hum_on = !global.kd_hum_on; kd_ambience_update(); break;
-                    case "close":   settings_open = false; break;
-                }
-            }
-        }
-        // click on the gear again also closes
-        if (point_in_rectangle(_mx, _my, gear_btn[0], gear_btn[1], gear_btn[2], gear_btn[3])) settings_open = false;
-    }
+    // (scr_kd_inv: sliders, switches, CLOSE) - Esc or the gear button closes it too
+    if (kd_key_pressed(vk_escape)) { settings_open = false; kd_sfx(snd_ui_close); }
+    else if (_click && point_in_rectangle(_mx, _my, gear_btn[0], gear_btn[1], gear_btn[2], gear_btn[3])) settings_open = false;
+    else kd_set_step(_mx, _my, _click);
+}
+else if (skills_open || wp_open || _wp_stepped || kd_dlg_active())     // (a dialogue: E advances it, it doesn't pick things up)
+{
+    // the skill tree / weapon locker handle their own input
 }
 else if (select_open)
 {
-    // ---------- Character Customiser ----------
-    var _slots = kd_custom_slots();
-    var _ns = array_length(_slots);
-    var _confirm = false;
-    var _cancel  = false;
-
-    if (keyboard_check_pressed(vk_up) || keyboard_check_pressed(ord("W")) || keyboard_check_pressed(vk_down) || keyboard_check_pressed(ord("S"))
-        || keyboard_check_pressed(vk_left) || keyboard_check_pressed(ord("A")) || keyboard_check_pressed(vk_right) || keyboard_check_pressed(ord("D"))
-        || keyboard_check_pressed(ord("R")) || _click) kd_sfx(snd_ui_click, 0.1);
-    if (keyboard_check_pressed(vk_up) || keyboard_check_pressed(ord("W")))   cz_row = (cz_row - 1 + _ns) mod _ns;
-    if (keyboard_check_pressed(vk_down) || keyboard_check_pressed(ord("S"))) cz_row = (cz_row + 1) mod _ns;
-    if (keyboard_check_pressed(vk_left) || keyboard_check_pressed(ord("A")))  kd_look_step(cz_look, _slots[cz_row], -1);
-    if (keyboard_check_pressed(vk_right) || keyboard_check_pressed(ord("D"))) kd_look_step(cz_look, _slots[cz_row], 1);
-    if (keyboard_check_pressed(ord("R"))) cz_look = kd_look_random();
-    if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(ord("E"))) _confirm = true;
-    if (keyboard_check_pressed(vk_escape)) _cancel = true;
-
-    if (_click)
-    {
-        // rows: arrows for styles, swatches for colours
-        for (var _i = 0; _i < _ns; _i++)
-        {
-            var _ry = cz_rows_y + _i * cz_row_h;
-            if (!point_in_rectangle(_mx, _my, cz_rows_x1, _ry, cz_rows_x2, _ry + cz_row_h - 6)) continue;
-            cz_row = _i;
-            var _sl = _slots[_i];
-            if (is_array(_sl.cols))
-            {
-                for (var _j = 0; _j < array_length(_sl.cols); _j++)
-                {
-                    var _sx = 700 + _j * 46;
-                    if (point_in_rectangle(_mx, _my, _sx, _ry + 3, _sx + 38, _ry + 41)) kd_look_set(cz_look, _sl.key, _j);
-                }
-            }
-            else
-            {
-                if (point_in_rectangle(_mx, _my, 700, _ry + 4, 740, _ry + 40)) kd_look_step(cz_look, _sl, -1);
-                if (point_in_rectangle(_mx, _my, 980, _ry + 4, 1020, _ry + 40)) kd_look_step(cz_look, _sl, 1);
-            }
-        }
-        // presets
-        for (var _p = 0; _p < kd_preset_count(); _p++)
-        {
-            var _px = 560 + _p * 104;
-            if (point_in_rectangle(_mx, _my, _px, 532, _px + 96, 570)) cz_look = kd_look_copy(kd_preset_get(_p).look);
-        }
-        if (point_in_rectangle(_mx, _my, cz_btn_random[0], cz_btn_random[1], cz_btn_random[2], cz_btn_random[3])) cz_look = kd_look_random();
-        if (point_in_rectangle(_mx, _my, cz_btn_reset[0], cz_btn_reset[1], cz_btn_reset[2], cz_btn_reset[3])) cz_look = kd_look_copy(global.kd_look);
-        if (point_in_rectangle(_mx, _my, cz_btn_cancel[0], cz_btn_cancel[1], cz_btn_cancel[2], cz_btn_cancel[3])) _cancel = true;
-        if (point_in_rectangle(_mx, _my, cz_btn_wear[0], cz_btn_wear[1], cz_btn_wear[2], cz_btn_wear[3])) _confirm = true;
-    }
-
-    if (_confirm)
-    {
-        global.kd_look = kd_look_copy(cz_look);
-        with (obj_player) kd_apply_look(id, global.kd_look);
-        kd_toast("New look saved!", make_colour_rgb(64, 226, 110));
-        // character chosen: head out to the Kuala Lumpur street (power-up burst when you arrive)
-        global.kd_arrive_fx = true;
-        kd_use_door("door_lab");
-        kd_sfx(snd_confirm);
-        if (first_select)
-        {
-            first_select = false;
-            kd_add_exp(20, "Customised your builder");
-        }
-        select_open = false;
-    }
-    else if (_cancel)
-    {
-        select_open = false;
-        kd_sfx(snd_ui_close);
-    }
+    // ---------- Character Creator (scr_kd_ui) ----------
+    kd_cz_step(_mx, _my, _click);
 }
 else if (pets_open)
 {
@@ -278,13 +246,13 @@ else if (panel_open)
 {
     if (panel.discord)
     {
-        if (keyboard_check_pressed(vk_enter) || _click)
+        if (kd_key_pressed(vk_enter) || _click)
         {
             kd_sfx(snd_confirm);
             kd_discord_open();
             panel_open = false;
         }
-        else if (keyboard_check_pressed(ord("E")) || keyboard_check_pressed(vk_escape))
+        else if (kd_key_pressed(ord("E")) || kd_key_pressed(vk_escape))
         {
             panel_open = false;
             kd_sfx(snd_ui_close);
@@ -294,25 +262,25 @@ else if (panel_open)
     {
         // browse the feed
         var _n = array_length(feed_events);
-        if (keyboard_check_pressed(vk_left) || keyboard_check_pressed(ord("A"))
+        if (kd_key_pressed(vk_left) || kd_key_pressed(ord("A"))
             || (_click && point_in_rectangle(_mx, _my, feed_prev_btn[0], feed_prev_btn[1], feed_prev_btn[2], feed_prev_btn[3])))
         {
             feed_index = (feed_index - 1 + _n) mod _n;
             kd_sfx(snd_ui_click);
         }
-        if (keyboard_check_pressed(vk_right) || keyboard_check_pressed(ord("D"))
+        if (kd_key_pressed(vk_right) || kd_key_pressed(ord("D"))
             || (_click && point_in_rectangle(_mx, _my, feed_next_btn[0], feed_next_btn[1], feed_next_btn[2], feed_next_btn[3])))
         {
             feed_index = (feed_index + 1) mod _n;
             kd_sfx(snd_ui_click);
         }
-        if (keyboard_check_pressed(ord("E")) || keyboard_check_pressed(vk_escape) || keyboard_check_pressed(vk_enter))
+        if (kd_key_pressed(ord("E")) || kd_key_pressed(vk_escape) || kd_key_pressed(vk_enter))
         {
             panel_open = false;
             kd_sfx(snd_ui_close);
         }
     }
-    else if (keyboard_check_pressed(ord("E")) || keyboard_check_pressed(vk_escape) || keyboard_check_pressed(vk_enter) || _click)
+    else if (kd_key_pressed(ord("E")) || kd_key_pressed(vk_escape) || kd_key_pressed(vk_enter) || _click)
     {
         panel_open = false;
         kd_sfx(snd_ui_close);
@@ -321,7 +289,7 @@ else if (panel_open)
 else
 {
     // open chat: T / Enter / click the chat button
-    if (keyboard_check_pressed(ord("T")) || keyboard_check_pressed(vk_enter)
+    if (kd_key_pressed(ord("T")) || kd_key_pressed(vk_enter)
         || (_click && point_in_rectangle(_mx, _my, chat_btn[0], chat_btn[1], chat_btn[2], chat_btn[3])))
     {
         chat_typing = true;
@@ -363,7 +331,7 @@ else
             if (!equipped && abs(_px2 - x) < 16 && abs(_py2 - y) < 24) other.near_gun = id;
         }
     }
-    if (!chat_typing && near_gun != noone && keyboard_check_pressed(ord("E")))
+    if (!chat_typing && near_gun != noone && instance_exists(near_gun) && kd_use_pressed())
     {
         var _wk = near_gun.weapon_key;
         kd_equip(instance_find(obj_player, 0), _wk);
@@ -371,28 +339,28 @@ else
         instance_destroy(near_gun);
         near_gun = noone;
         var _wp = kd_weapon_get(_wk);
-        if (_wp.type == "melee") kd_toast("Equipped: " + _wp.name + "   (LEFT CLICK to slash, number keys / mouse wheel to switch, Q to holster)", c_white);
+        if (_wp.type == "grapple") kd_toast("Equipped: " + _wp.name + "   (HOLD LEFT CLICK to hook + swing: A / D swing, W / S rope, SPACE jump off)", c_white);
+        else if (_wp.type == "magnet") kd_toast("Equipped: " + _wp.name + "   (HOLD LEFT CLICK to pull things in, let go to fling them)", c_white);
+        else if (_wp.type == "melee") kd_toast("Equipped: " + _wp.name + "   (LEFT CLICK to slash, number keys / mouse wheel to switch, Q to holster)", c_white);
         else kd_toast("Equipped: " + _wp.name + "   (aim with the mouse, LEFT CLICK to shoot, number keys / mouse wheel to switch)", c_white);
         kd_toast(_wp.desc, make_colour_rgb(255, 214, 90));
     }
-    else if (!chat_typing && near_station != noone && keyboard_check_pressed(ord("E"))
-        && (near_station.station == "select" || near_station.station == "pets" || near_station.station == "shop" || kd_is_door(near_station.station)))
+    else if (!chat_typing && near_station != noone
+        && (near_station.station == "select" || near_station.station == "pets" || near_station.station == "shop" || kd_is_door(near_station.station))
+        && kd_use_pressed())                                    // (asked last: a touch USE tap is used up when read)
     {
         // special stations: character select + doors between rooms
         var _s = near_station.station;
         near_station.visited = true;
         if (_s == "select")
         {
-            kd_sfx(snd_ui_open);
-            select_open = true;
-            cz_look = kd_look_copy(global.kd_look);
-            cz_row  = 0;
+            kd_cz_open("lab");      // Character Creator (scr_kd_ui)
         }
         else if (_s == "pets") kd_pets_open();      // Robot Pet Bay
         else if (_s == "shop") kd_shop_open();      // KD Item Shop
         else kd_use_door(_s);     // door_lab, door_select, door_range, door_roof, door_back (scr_kd_world)
     }
-    else if (!chat_typing && near_station != noone && keyboard_check_pressed(ord("E")))
+    else if (!chat_typing && near_station != noone && kd_use_pressed())
     {
         panel = kd_station_info(near_station.station);
         panel_open = true;
@@ -410,15 +378,21 @@ else
     }
 }
 
-global.ui_block = chat_typing || name_editing || settings_open || panel_open || select_open || skills_open || pets_open || shop_open;
+kd_fade_step();   // room transitions: fade out / in + the room title (scr_kd_gen)
+global.ui_block = global.kd_actmenu || kd_fade_busy() || chat_typing || name_editing || settings_open || panel_open || select_open || skills_open || pets_open || shop_open || wp_open || kd_intro_blocks() || kd_boss_intro_blocks() || kd_dlg_active();
 // a click that closed a menu should not also fire the gun: stay blocked until the button is released
 if (_was_blocked && mouse_check_button(mb_left)) global.ui_block = true;
 
 // hide the OS cursor during gameplay - the aiming circle replaces it
-var _want_hidden = !global.ui_block;
+var _want_hidden = true;                 // obj_game Draw GUI draws the crosshair or the arrow (spr_cursor)
 if (_want_hidden != cursor_hidden)
 {
     cursor_hidden = _want_hidden;
     if (cursor_hidden) window_set_cursor(cr_none);
     else window_set_cursor(cr_default);
 }
+
+kd_pond_init();
+kd_pond_step();                // the way between the lobby and the pond (scr_kd_pond)
+kd_stop_step();                // ...and the bus stop (scr_kd_busstop)
+kd_fish_step();                // fishing at the pond (scr_kd_fish)

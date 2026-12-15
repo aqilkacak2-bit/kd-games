@@ -12,8 +12,8 @@ if (hover)
     // ---------- card next to the mouse ----------
     var _w   = 380;
     var _pad = 16;
-    var _ts  = 0.8;
-    var _sep = 24;
+    var _ts  = kd_ts(0.8);
+    var _sep = 28;
     var _tw  = (_w - _pad * 2) / _ts;
     var _dh  = string_height_ext(info.tag, _sep, _tw) * _ts;
     var _h   = _pad + 34 + _dh + 10;
@@ -21,9 +21,9 @@ if (hover)
     _h += array_length(info.social) * 22;
     _h += 30 + _pad;
 
-    var _x1 = device_mouse_x_to_gui(0) + 22;
-    var _y1 = device_mouse_y_to_gui(0) + 16;
-    if (_x1 + _w > _gw - 8) _x1 = device_mouse_x_to_gui(0) - 22 - _w;
+    var _x1 = kd_gui_mx(0) + 22;
+    var _y1 = kd_gui_my(0) + 16;
+    if (_x1 + _w > _gw - 8) _x1 = kd_gui_mx(0) - 22 - _w;
     _x1 = clamp(_x1, 8, _gw - _w - 8);
     _y1 = clamp(_y1, 8, _gh - _h - 8);
 
@@ -44,26 +44,26 @@ if (hover)
     if (info.by != "")
     {
         draw_set_colour(_grey);
-        draw_text_transformed(_x1 + _pad, _cy, "Created by", 0.75, 0.75, 0);
+        draw_text_transformed(_x1 + _pad, _cy, "Created by", kd_ts(0.75), kd_ts(0.75), 0);
         draw_set_colour(c_white);
-        draw_text_transformed(_x1 + _pad + string_width("Created by ") * 0.75, _cy, info.by, 0.75, 0.75, 0);
+        draw_text_transformed(_x1 + _pad + string_width("Created by ") * 0.75, _cy, info.by, kd_ts(0.75), kd_ts(0.75), 0);
         _cy += 24;
     }
     for (var _i = 0; _i < array_length(info.social); _i++)
     {
         draw_set_colour(info.col);
-        draw_text_transformed(_x1 + _pad, _cy, info.social[_i], 0.75, 0.75, 0);
+        draw_text_transformed(_x1 + _pad, _cy, info.social[_i], kd_ts(0.75), kd_ts(0.75), 0);
         _cy += 22;
     }
     // link line
     draw_set_colour(make_colour_rgb(40, 46, 58));
     draw_line(_x1 + _pad, _cy + 2, _x1 + _w - _pad, _cy + 2);
     draw_set_colour(_grey);
-    draw_text_transformed(_x1 + _pad, _cy + 8, string_replace(info.url, "https://", ""), 0.75, 0.75, 0);
+    draw_text_transformed(_x1 + _pad, _cy + 8, string_replace(info.url, "https://", ""), kd_ts(0.75), kd_ts(0.75), 0);
     draw_set_halign(fa_right);
     draw_set_colour(make_colour_rgb(64, 226, 110));
     if ((t div 20) mod 2 == 0) draw_set_colour(c_white);
-    draw_text_transformed(_x1 + _w - _pad, _cy + 8, "CLICK TO OPEN >", 0.75, 0.75, 0);
+    draw_text_transformed(_x1 + _w - _pad, _cy + 8, "CLICK TO OPEN >", kd_ts(0.75), kd_ts(0.75), 0);
     draw_set_halign(fa_left);
 }
 else
@@ -82,7 +82,7 @@ else
     draw_set_colour(info.col);
     draw_roundrect_ext(_gx - _tw2 / 2 - 10, _gy, _gx + _tw2 / 2 + 10, _gy + 24, 10, 10, true);
     draw_set_halign(fa_center);
-    draw_text_transformed(_gx, _gy + 4, _txt, 0.75, 0.75, 0);
+    draw_text_transformed(_gx, _gy + 4, _txt, kd_ts(0.75), kd_ts(0.75), 0);
     draw_set_halign(fa_left);
 }
 draw_set_colour(c_white);

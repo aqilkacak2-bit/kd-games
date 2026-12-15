@@ -34,3 +34,4 @@ hp         = hp_max;
 ko         = 0;            // knocked out (steps left)
 base_speed = move_speed;   // walking speed to return to after burning
 fire_fx    = noone;        // fire.ts flames while burning
+tumble = undefined;      // blast tumble (scr_kd_weapons)

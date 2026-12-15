@@ -17,3 +17,9 @@ neon      = c_red;
 walking   = false;
 move_speed = 0;
 base_speed = 0;
+// ground walkers (kd_walker_ai, scr_kd_run) - kd_enemy_setup gives these per-enemy values
+stuck_t   = 0;
+chew_t    = 0;
+back_t    = 0;
+near_dist = 14;
+spd_mul   = 1;

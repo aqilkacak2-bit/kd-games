@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+
+    <!-- Custom PreHead code is injected here -->
+    ${GM_HTML5_PreHead}
+
+    <head>
+        <script>/* itch.io runs the game in a cross-origin frame: the runtime reads window.parent.chrome (F10 fullscreen) and crashes with a SecurityError. If the parent cannot be read, point parent at this window. */try { void window.parent.chrome; } catch (e) { try { window.parent = window; } catch (e2) {} }</script>
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name ="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta charset="utf-8"/>
+
+        <!-- KD: phone browsers sometimes throw audio errors from inside GameMaker's sound engine (e.g. "Failed to
+             construct 'AudioBufferSourceNode'"). GameMaker ends the whole game on ANY page error, so audio-only
+             errors are caught here first (this runs before the game's own error handler) and the game keeps going
+             - at worst a sound doesn't play. -->
+        <script>
+        (function () {
+            function kdIsAudio(m) {
+                m = String(m || "");
+                return /AudioBufferSourceNode|BaseAudioContext|AudioContext|decodeAudioData|AudioBuffer|AudioNode|AudioParam|webkitAudio|EncodingError|Unable to decode audio/i.test(m);
+            }
+            window.kdAudioErrors = 0;
+            window.kdShownError = false;
+            window.addEventListener("error", function (e) {
+                var m = (e && (e.message || (e.error && e.error.message))) || "";
+                var st = (e && e.error && e.error.stack) ? String(e.error.stack) : "";
+                if (kdIsAudio(m) || /AudioContext|decodeAudio/i.test(st)) {
+                    window.kdAudioErrors++;
+                    console.warn("KD: ignored an audio error so the game keeps running: " + m);
+                    e.stopImmediatePropagation();
+                    e.preventDefault();
+                    return;
+                }
+                // any other error: show the REAL message and where in the game code it happened (GameMaker's own box
+                // can't read it in a web build), once
+                if (!window.kdShownError) {
+                    window.kdShownError = true;
+                    var NL = String.fromCharCode(10);
+                    var lines = st.split(NL).filter(function (l) { return /gml_|at /.test(l); }).slice(0, 8).join(NL);
+                    try { alert("ERROR: " + m + NL + NL + lines + NL + NL + "(" + (e.filename || "") + " line " + (e.lineno || "?") + ")"); } catch (x) {}
+                }
+            }, true);
+            window.addEventListener("unhandledrejection", function (e) {
+                var r = e && e.reason;
+                var m = (r && (r.message || r.name)) || String(r);
+                if (kdIsAudio(m)) {
+                    window.kdAudioErrors++;
+                    console.warn("KD: ignored an audio promise error so the game keeps running: " + m);
+                    e.stopImmediatePropagation();
+                    e.preventDefault();
+                }
+            }, true);
+        })();
+        </script>
+
+        <!-- Builtin injector for disabling cache -->
+        ${GM_HTML5_InjectDisableCache}
+
+        <!-- Set the title bar of the page -->
+        <title>${GM_HTML5_BrowserTitle}</title>
+
+        <!-- Custom PreStyle code is injected here -->
+        ${GM_HTML5_PreStyle}
+
+        <!-- Set the background colour of the document -->
+        <style>
+            body {
+                background: ${GM_HTML5_BackgroundColour};
+                color: #cccccc;
+                margin: 0px;
+                padding: 0px;
+                border: 0px;
+            }
+
+            canvas {
+                image-rendering: optimizeSpeed;
+                -webkit-interpolation-mode: nearest-neighbor;
+                -ms-touch-action: none;
+                touch-action: none;
+                margin: 0px;
+                padding: 0px;
+                border: 0px;
+            }
+            :-webkit-full-screen #canvas {
+                width: 100%;
+                height: 100%;
+            }
+            :-webkit-full-screen {
+                width: 100%;
+                height: 100%;
+            }
+            
+            /* Custom Runner Styles */
+            div.gm4html5_div_class {
+                margin: 0px;
+                padding: 0px;
+                border: 0px;
+            }
+            div.gm4html5_login {
+                padding: 20px;
+                position: absolute;
+                border: solid 2px #000000;
+                background-color: #404040;
+                color:#00ff00;
+                border-radius: 15px;
+                box-shadow: #101010 20px 20px 40px;
+            }
+            div.gm4html5_cancel_button {
+                float: right;
+            }
+            div.gm4html5_login_button {
+                float: left;
+            }
+            div.gm4html5_login_header {
+                text-align: center;
+            }
+            /* END - Custom Runner Styles */
+            
+        </style>
+
+        <!-- Custom PostStyle code is injected here -->
+        ${GM_HTML5_PostStyle}
+
+        <!-- Builtin injector for injecting flurry analytics code -->
+        ${GM_HTML5_InjectFlurryAnalytics}
+    </head>
+
+    <!-- Custom PostHead code is injected here -->
+    ${GM_HTML5_PostHead}
+
+    <!-- Custom PreBody code is injected here -->
+    ${GM_HTML5_PreBody}
+
+    <body>
+        <!-- Custom BodyStart code is injected here -->
+        ${GM_HTML5_BodyStart}
+
+        <div class="gm4html5_div_class" id="gm4html5_div_id">
+            
+            <!-- Builtin injector for splash screen -->
+            ${GM_HTML5_InjectSplashScreen}
+
+            <!-- Custom PreCanvas code is injected here -->
+            ${GM_HTML5_PreCanvas}
+
+            <!-- Create the canvas element the game draws to -->
+            <canvas id="canvas" width="${GM_HTML5_GameWidth}" height="${GM_HTML5_GameHeight}" ${GM_HTML5_InjectCenterStyle}>
+                ${GM_HTML5_Canvas}
+                <p>Your browser doesn't support HTML5 canvas.</p>
+            </canvas>
+            
+            <!-- Custom PostCanvas code is injected here -->
+            ${GM_HTML5_PostCanvas}
+        </div>
+
+        <!-- Run the game code -->
+        <script type="text/javascript" src="${GM_HTML5_GameFolder}/${GM_HTML5_GameFilename}?cachebust=${GM_HTML5_CacheBust}"></script>
+
+        <!-- Builtin injector for injecting runner path -->
+        ${GM_HTML5_InjectRunnerPath}
+
+        <script>window.onload = GameMaker_Init;</script>
+        <!-- KD: on a phone / tablet, the first tap goes FULLSCREEN and locks the screen sideways (browsers only allow
+             fullscreen after a tap). Tapping again after leaving fullscreen goes back in. -->
+        <script>
+        (function () {
+            var touch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+            if (!touch) return;
+            function inFs() { return document.fullscreenElement || document.webkitFullscreenElement; }
+            function goFs() {
+                if (inFs()) return;
+                var el = document.documentElement;
+                var req = el.requestFullscreen || el.webkitRequestFullscreen;
+                if (!req) return;
+                try {
+                    var p = req.call(el, { navigationUI: "hide" });
+                    var lock = function () { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {}); } catch (e) {} };
+                    if (p && p.then) p.then(lock).catch(function () {}); else lock();
+                } catch (e) {}
+            }
+            document.addEventListener("touchend", goFs, { passive: true });
+            document.addEventListener("pointerup", goFs, { passive: true });
+        })();
+        </script>
+
+        <!-- Builtin injector for injecting google analytics code -->
+        ${GM_HTML5_InjectGoogleAnalytics}
+
+        <!-- Custom BodyEnd code is injected here -->
+        ${GM_HTML5_BodyEnd}
+    </body>
+
+    <!-- Custom PostBody code is injected here -->
+    ${GM_HTML5_PostBody}
+</html>

@@ -78,8 +78,8 @@ function kd_chips_add(_n)
 }
 
 // ---------------- what the skills do ----------------
-function kd_dmg_mult()   { return (kd_skill_has("dmg")  ? 1.2  : 1) * (1 + 0.2 * kd_item_count("hollow")); }
-function kd_rate_mult()  { return (kd_skill_has("rate") ? 0.85 : 1) * power(0.85, kd_item_count("overclock")); }
+function kd_dmg_mult()   { return (kd_skill_has("dmg")  ? 1.2  : 1) * (1 + 0.2 * kd_item_count("hollow")) * (1 + kd_gear_bonus("dmg")) * kd_buff_mult("dmg"); }   // + your accessory (scr_kd_custom: gear) + buffs (scr_kd_buffs)
+function kd_rate_mult()  { return (kd_skill_has("rate") ? 0.85 : 1) * power(0.85, kd_item_count("overclock")) / kd_buff_mult("rate"); }   // (a cooldown: buffs make it shorter)
 function kd_blast_mult() { return kd_skill_has("blast") ? 1.25 : 1; }
 function kd_regen_mult() { return kd_skill_has("regen") ? 2    : 1; }
 function kd_shield_cd()  { return (kd_skill_has("shield") ? 5 : 8) * 60; }
@@ -92,10 +92,14 @@ function kd_skills_apply(_p)
 {
     with (_p)
     {
+        // web build: every instance of a room is placed BEFORE any Create event runs, so obj_game's Create (loading your
+        // saved gear) can reach the player before the player's own Create has given it hp / hp_max - it does this
+        // itself at the end of its Create, so skip it until then
+        if (!variable_instance_exists(id, "hp_max") || !is_numeric(hp_max) || !variable_instance_exists(id, "hp") || !is_numeric(hp)) continue;
         var _old = hp_max;
-        hp_max = 100 + (kd_skill_has("hp1") ? 25 : 0) + (kd_skill_has("hp2") ? 25 : 0) + 25 * kd_item_count("heap");
+        hp_max = 100 + (kd_skill_has("hp1") ? 25 : 0) + (kd_skill_has("hp2") ? 25 : 0) + 25 * kd_item_count("heap") + round(kd_gear_bonus("hp"));   // + your accessory
         hp = clamp(hp + max(0, hp_max - _old), 0, hp_max);
-        var _m = (kd_skill_has("speed") ? 1.15 : 1) * (1 + 0.1 * kd_item_count("coffee"));
+        var _m = (kd_skill_has("speed") ? 1.15 : 1) * (1 + 0.1 * kd_item_count("coffee")) * (1 + kd_gear_bonus("speed")) * kd_buff_mult("speed");   // + your accessory + buffs
         move_speed    = 1.2 * _m;
         run_speed     = 2.0 * _m;
         jump_speed    = 3.6 * (kd_skill_has("jump") ? 1.12 : 1);
@@ -167,11 +171,11 @@ function kd_skilltree_step(_mx, _my, _click)
     st_t += 1;
     if (st_pulse > 0) st_pulse -= 1;
 
-    if (keyboard_check_pressed(vk_escape)) { skills_open = false; kd_sfx(snd_ui_close); return; }
+    if (kd_key_pressed(vk_escape)) { skills_open = false; kd_sfx(snd_ui_close); return; }
     // 1 / 2 (or click a tab) = change page
     var _page = st_page;
-    if (keyboard_check_pressed(ord("1"))) _page = 0;
-    if (keyboard_check_pressed(ord("2"))) _page = 1;
+    if (kd_key_pressed(ord("1"))) _page = 0;
+    if (kd_key_pressed(ord("2"))) _page = 1;
     for (var _t = 0; _t < 2; _t++)
     {
         var _r = kd_skilltree_tab_rect(_t);
@@ -180,7 +184,7 @@ function kd_skilltree_step(_mx, _my, _click)
     if (_page != st_page) { st_page = _page; kd_sfx(snd_ui_click); }
 
     // Q (or the button) = reset
-    var _reset = keyboard_check_pressed(ord("Q"));
+    var _reset = kd_key_pressed(ord("Q"));
     if (_click && point_in_rectangle(_mx, _my, KD_ST_X2 - 150, KD_ST_Y2 - 54, KD_ST_X2 - 20, KD_ST_Y2 - 18)) _reset = true;
     if (_reset) { kd_skills_reset(); return; }
 
@@ -214,88 +218,75 @@ function kd_draw_chip(_x, _y, _r)
 
 function kd_skilltree_draw()
 {
-    var _mx = device_mouse_x_to_gui(0);
-    var _my = device_mouse_y_to_gui(0);
-    var _navy  = make_colour_rgb(8, 30, 20);          // panel background (dark green)
-    var _grid  = make_colour_rgb(40, 130, 80);
-    var _cyan  = make_colour_rgb(64, 226, 110);        // main glow colour (KD green)
-    var _blue  = make_colour_rgb(40, 170, 90);         // panel border
-    var _purp  = make_colour_rgb(20, 120, 70);         // unlocked round node
-    var _dim   = make_colour_rgb(50, 96, 70);          // locked lines / labels
-    var _gold  = make_colour_rgb(255, 204, 64);
-    var _white = c_white;
+    // the same look as the inventory (scr_kd_inv): dark slate glass, grey frame, teal glows, pink numbers, white titles.
+    // (drawn inside the CHARACTER menu's smaller window - scr_kd_inv - so the mouse is mapped into it)
+    var _mm = kd_inv_mouse(kd_gui_mx(0), kd_gui_my(0));
+    var _mx = _mm[0];
+    var _my = _mm[1];
+    var _teal = KD_INV_GREEN, _pink = KD_INV_YEL;
     draw_set_valign(fa_top);
     draw_set_halign(fa_left);
+    draw_set_font(KD_FONT_TEXT);
 
-    // ---------- panel: navy with a faint grid ----------
-    draw_set_alpha(0.55);
-    draw_set_colour(c_black);
-    draw_rectangle(0, 0, 1280, 720, false);
-    draw_set_alpha(0.97);
-    draw_set_colour(_navy);
-    draw_roundrect_ext(KD_ST_X1, KD_ST_Y1, KD_ST_X2, KD_ST_Y2, 18, 18, false);
-    draw_set_alpha(0.22);
-    draw_set_colour(_grid);
-    for (var _gx = KD_ST_X1 + 24; _gx < KD_ST_X2; _gx += 24) draw_line(_gx, KD_ST_Y1 + 4, _gx, KD_ST_Y2 - 4);
-    for (var _gy = KD_ST_Y1 + 24; _gy < KD_ST_Y2; _gy += 24) draw_line(KD_ST_X1 + 4, _gy, KD_ST_X2 - 4, _gy);
-    draw_set_alpha(0.5);
-    for (var _gx = KD_ST_X1 + 96; _gx < KD_ST_X2; _gx += 144)
-    {
-        for (var _gy = KD_ST_Y1 + 72; _gy < KD_ST_Y2; _gy += 120)
-        {
-            draw_line(_gx - 4, _gy, _gx + 4, _gy);
-            draw_line(_gx, _gy - 4, _gx, _gy + 4);
-        }
-    }
+    // ---------- the window ----------
+    draw_set_alpha(0.9);
+    draw_set_colour(KD_INV_PANEL);
+    draw_rectangle(KD_ST_X1, KD_ST_Y1, KD_ST_X2, KD_ST_Y2, false);
     draw_set_alpha(1);
-    draw_set_colour(_blue);
-    draw_roundrect_ext(KD_ST_X1, KD_ST_Y1, KD_ST_X2, KD_ST_Y2, 18, 18, true);
-    draw_roundrect_ext(KD_ST_X1 + 1, KD_ST_Y1 + 1, KD_ST_X2 - 1, KD_ST_Y2 - 1, 18, 18, true);
+    kd_glow_rect(KD_ST_X1, KD_ST_Y1, KD_ST_X2, KD_ST_Y2, _teal, 0.4);
+    draw_set_colour(make_colour_rgb(150, 158, 178));
+    draw_rectangle(KD_ST_X1, KD_ST_Y1, KD_ST_X2, KD_ST_Y2, true);
+    draw_rectangle(KD_ST_X1 + 1, KD_ST_Y1 + 1, KD_ST_X2 - 1, KD_ST_Y2 - 1, true);
+    // a very faint dot grid (just enough texture)
+    draw_set_alpha(0.18);
+    draw_set_colour(KD_INV_LINE);
+    for (var _gx = KD_ST_X1 + 48; _gx < KD_ST_X2; _gx += 48)
+        for (var _gy = KD_ST_Y1 + 72; _gy < KD_ST_Y2 - 40; _gy += 48) draw_point(_gx, _gy);
+    draw_set_alpha(1);
 
-    // ---------- page tabs:  [1] ---- SKILLS  TRAILS ---- [2] ----------
-    var _ty = KD_ST_Y1 + 30;
-    draw_set_colour(make_colour_rgb(40, 130, 80));
-    draw_line(640 - 230, _ty, 640 + 230, _ty);
+    // ---------- page tabs: just words; the active one glows white with a teal line under it ----------
     var _names = ["SKILLS", "TRAILS"];
     for (var _t = 0; _t < 2; _t++)
     {
         var _r = kd_skilltree_tab_rect(_t);
         var _on = (_t == st_page);
-        draw_set_colour(_on ? _cyan : make_colour_rgb(20, 84, 50));
-        draw_roundrect_ext(_r[0], _r[1], _r[2], _r[3], 8, 8, false);
-        draw_set_colour(_on ? _white : make_colour_rgb(40, 130, 80));
-        draw_roundrect_ext(_r[0], _r[1], _r[2], _r[3], 8, 8, true);
+        var _hv = point_in_rectangle(_mx, _my, _r[0], _r[1], _r[2], _r[3]);
+        var _cxx = (_r[0] + _r[2]) / 2;
         draw_set_halign(fa_center);
-        draw_set_colour(_on ? make_colour_rgb(6, 40, 20) : make_colour_rgb(150, 230, 180));
-        draw_text_transformed((_r[0] + _r[2]) / 2, _r[1] + 8, _names[_t], 0.85, 0.85, 0);
-    }
-    for (var _k = 0; _k < 2; _k++)
-    {
-        var _kx = 640 + (_k == 0 ? -252 : 252);
-        draw_set_colour(_white);
-        draw_roundrect_ext(_kx - 12, _ty - 12, _kx + 12, _ty + 12, 4, 4, false);
-        draw_set_colour(_navy);
-        draw_text_transformed(_kx, _ty - 9, string(_k + 1), 0.85, 0.85, 0);
+        if (_on) kd_glow_text(_cxx, _r[1] + 6, _names[_t], KD_INV_TITLE, 0.9, 0.9, _teal);
+        else { draw_set_colour(_hv ? KD_INV_DIM : KD_INV_FAINT); draw_text_transformed(_cxx, _r[1] + 6, _names[_t], kd_ts(0.9), kd_ts(0.9), 0); }
+        if (_on)
+        {
+            var _tw = string_width(_names[_t]) * 0.9;
+            kd_glow_rect(_cxx - _tw / 2, _r[3] - 4, _cxx + _tw / 2, _r[3] - 3, _teal, 1);
+            draw_set_colour(_teal);
+            draw_rectangle(_cxx - _tw / 2, _r[3] - 4, _cxx + _tw / 2, _r[3] - 3, false);
+        }
+        draw_set_colour(KD_INV_FAINT);                                     // the key for it
+        draw_text_transformed(_cxx + (_t == 0 ? -1 : 1) * 78, _r[1] + 8, "[" + string(_t + 1) + "]", kd_ts(0.65), kd_ts(0.65), 0);
     }
     draw_set_halign(fa_left);
+    kd_glow_line(KD_ST_X1 + 24, KD_ST_Y1 + 56, KD_ST_X2 - 24, _teal);
 
     // ---------- section labels ----------
-    draw_set_colour(_dim);
+    draw_set_colour(KD_INV_FAINT);
     if (st_page == 0)
     {
-        draw_text_transformed(250, 196, "BODY", 0.9, 0.9, 0);
-        draw_text_transformed(250, 560, "MOVEMENT", 0.9, 0.9, 0);
-        draw_text_transformed(1010, 300, "ARSENAL", 0.9, 0.9, 0);
+        draw_text_transformed(250, 196, "BODY", kd_ts(0.75), kd_ts(0.75), 0);
+        draw_text_transformed(250, 560, "MOVEMENT", kd_ts(0.75), kd_ts(0.75), 0);
+        draw_text_transformed(1010, 300, "ARSENAL", kd_ts(0.75), kd_ts(0.75), 0);
     }
     else
     {
         draw_set_halign(fa_center);
-        draw_text_transformed(640, 240, "Trails follow your feet when you run, land and dash.", 0.9, 0.9, 0);
-        draw_text_transformed(640, 266, "Click an unlocked trail to wear it.", 0.8, 0.8, 0);
+        draw_set_colour(KD_INV_DIM);
+        draw_text_transformed(640, 240, "Trails follow your feet when you run, land and dash.", kd_ts(0.8), kd_ts(0.8), 0);
+        draw_set_colour(KD_INV_FAINT);
+        draw_text_transformed(640, 264, "Click an unlocked trail to wear it.", kd_ts(0.7), kd_ts(0.7), 0);
         draw_set_halign(fa_left);
     }
 
-    // ---------- connecting lines ----------
+    // ---------- links: unlocked = teal with a glow, next to buy = pulsing, locked = faint ----------
     var _d = kd_skill_defs();
     for (var _i = 0; _i < array_length(_d); _i++)
     {
@@ -303,14 +294,22 @@ function kd_skilltree_draw()
         if (_n.page != st_page || _n.req == "") continue;
         var _p = kd_skill_def(_n.req);
         var _lit = kd_skill_has(_n.key);
-        draw_set_alpha(_lit ? 1 : 0.45);
-        draw_set_colour(_lit ? _cyan : _dim);
-        if (!_lit && kd_skill_has(_n.req)) { draw_set_colour(_cyan); draw_set_alpha(0.5 + 0.3 * sin(st_t / 10)); }
-        draw_line_width(_p.gx, _p.gy, _n.gx, _n.gy, 4);
+        var _next = !_lit && kd_skill_has(_n.req);
+        if (_lit)
+        {
+            gpu_set_blendmode(bm_add);
+            draw_set_alpha(0.25);
+            draw_set_colour(_teal);
+            draw_line_width(_p.gx, _p.gy, _n.gx, _n.gy, 6);
+            gpu_set_blendmode(bm_normal);
+        }
+        draw_set_alpha(_lit ? 1 : (_next ? 0.45 + 0.3 * sin(st_t / 10) : 0.5));
+        draw_set_colour((_lit || _next) ? _teal : KD_INV_LINE);
+        draw_line_width(_p.gx, _p.gy, _n.gx, _n.gy, 2);
     }
     draw_set_alpha(1);
 
-    // ---------- nodes ----------
+    // ---------- nodes: near-black, an outline that says its state, a glow when it's yours ----------
     for (var _i = 0; _i < array_length(_d); _i++)
     {
         var _n = _d[_i];
@@ -323,38 +322,29 @@ function kd_skilltree_draw()
         if (st_pulse > 0 && st_pulse_key == _n.key) _r += st_pulse / 3;
         var _x = _n.gx;
         var _y = _n.gy;
-
-        // glow behind unlocked / available nodes
-        if (_own || _avail)
-        {
-            gpu_set_blendmode(bm_add);
-            draw_circle_colour(_x, _y, _r + 16 + (_avail ? 3 * sin(st_t / 8) : 0), merge_colour(c_black, _worn ? _gold : _cyan, _own ? 0.45 : 0.25), c_black, false);
-            gpu_set_blendmode(bm_normal);
-        }
+        var _ring = _own ? _teal : (_avail ? merge_colour(KD_INV_LINE, _teal, 0.5 + 0.5 * sin(st_t / 8)) : KD_INV_LINE);
+        if (_worn) _ring = _pink;
+        if (_hov && !_own) _ring = merge_colour(_ring, c_white, 0.35);
+        // glow
+        if (_own || _avail || _hov) kd_glow_dot(_x, _y, _r + 18, _worn ? _pink : _teal, _own ? 0.35 : 0.15);
         // body
-        var _fill = _own ? (_n.oct ? make_colour_rgb(30, 160, 100) : _purp) : make_colour_rgb(14, 48, 32);
-        var _ring = _own ? _cyan : (_avail ? merge_colour(_dim, _cyan, 0.5 + 0.5 * sin(st_t / 8)) : _dim);
-        if (_worn) _ring = _gold;
         if (_n.oct)
         {
-            draw_set_colour(_ring);
-            draw_roundrect_ext(_x - _r, _y - _r, _x + _r, _y + _r, 16, 16, false);
-            draw_set_colour(_fill);
-            draw_roundrect_ext(_x - _r + 4, _y - _r + 4, _x + _r - 4, _y + _r - 4, 12, 12, false);
+            if (_own || _hov) kd_glow_rect(_x - _r, _y - _r, _x + _r, _y + _r, _ring, _own ? 0.8 : 0.5);
+            kd_inv_cell(_x - _r, _y - _r, _x + _r, _y + _r, _ring, -1, 0);
+            if (_own) { draw_set_colour(_ring); draw_rectangle(_x - _r + 3, _y - _r + 3, _x + _r - 3, _y - _r + 3, false); }   // a lit top edge
         }
         else
         {
             draw_set_colour(_ring);
             draw_circle(_x, _y, _r, false);
-            draw_set_colour(_fill);
-            draw_circle(_x, _y, _r - 4, false);
+            draw_set_colour(KD_INV_INK);
+            draw_circle(_x, _y, _r - 2, false);
+            if (_own) { draw_set_colour(merge_colour(KD_INV_INK, _teal, 0.12)); draw_circle(_x, _y, _r - 5, false); }
         }
         // icon
         var _ia = _own ? 1 : (_avail ? 0.85 : 0.3);
-        if (_n.icon >= 0)
-        {
-            draw_sprite_ext(spr_skill_icons, _n.icon, _x, _y, 2.5, 2.5, 0, _own || _avail ? c_white : make_colour_rgb(140, 180, 150), _ia);
-        }
+        if (_n.icon >= 0) draw_sprite_ext(spr_skill_icons, _n.icon, _x, _y, 2.5, 2.5, 0, (_own || _avail) ? c_white : make_colour_rgb(140, 146, 166), _ia);
         else
         {
             // trail preview: the dust puff, animated, in the trail's colour
@@ -362,120 +352,111 @@ function kd_skilltree_draw()
             var _fr = (_own || _avail) ? ((st_t div 6) + _i) mod 4 : 0;
             draw_sprite_ext(spr_trail, _fr, _x - 2.5 * 3, _y - 18.5 * 3, 3, 3, 0, _tc, _ia);
         }
-        // cost under nodes you do not own yet
+        // cost (pink) under nodes you don't own yet; "ON" under the trail you wear
+        draw_set_halign(fa_center);
         if (!_own)
         {
-            draw_set_halign(fa_center);
             kd_draw_chip(_x - 12, _y + _r + 14, 6);
-            draw_set_colour(global.kd_chips >= _n.cost ? _gold : make_colour_rgb(235, 90, 100));
-            if (!_avail) draw_set_colour(_dim);
-            draw_text_transformed(_x + 6, _y + _r + 5, string(_n.cost), 0.8, 0.8, 0);
-            draw_set_halign(fa_left);
+            draw_set_colour(!_avail ? KD_INV_FAINT : ((global.kd_chips >= _n.cost) ? _pink : make_colour_rgb(150, 70, 86)));
+            draw_set_font(KD_FONT_NUM);
+            draw_text_transformed(_x + 8, _y + _r + 8, string(_n.cost), kd_ts(0.55), kd_ts(0.55), 0);
+            draw_set_font(KD_FONT_TEXT);
         }
         else if (_worn)
         {
-            draw_set_halign(fa_center);
-            draw_set_colour(_gold);
-            draw_text_transformed(_x, _y + _r + 5, "ON", 0.75, 0.75, 0);
-            draw_set_halign(fa_left);
+            draw_set_colour(_pink);
+            draw_text_transformed(_x, _y + _r + 6, "ON", kd_ts(0.7), kd_ts(0.7), 0);
         }
+        draw_set_halign(fa_left);
     }
 
-    // ---------- chips (bottom left) + reset (bottom right) ----------
-    draw_set_colour(_white);
-    draw_text_transformed(KD_ST_X1 + 26, KD_ST_Y2 - 74, string(global.kd_chips), 1, 1, 0);
-    kd_draw_chip(KD_ST_X1 + 38, KD_ST_Y2 - 34, 11);
-    draw_set_colour(_dim);
-    draw_text_transformed(KD_ST_X1 + 62, KD_ST_Y2 - 44, "chips:  +1 knock-out   +3 level-up   +2 EXP box", 0.7, 0.7, 0);
+    // ---------- bottom: chips (left), hint (middle), reset (right) ----------
+    kd_glow_line(KD_ST_X1 + 24, KD_ST_Y2 - 66, KD_ST_X2 - 24, KD_INV_LINE);
+    kd_draw_chip(KD_ST_X1 + 38, KD_ST_Y2 - 36, 9);
+    draw_set_font(KD_FONT_NUM);
+    kd_glow_text(KD_ST_X1 + 56, KD_ST_Y2 - 44, string(global.kd_chips), _pink, 0.8, 0.8);
+    draw_set_font(KD_FONT_TEXT);
+    draw_set_colour(KD_INV_FAINT);
+    draw_text_transformed(KD_ST_X1 + 110, KD_ST_Y2 - 42, "chips:  +1 knock-out   +3 level-up   +2 EXP box", kd_ts(0.65), kd_ts(0.65), 0);
 
-    var _bx1 = KD_ST_X2 - 150;
-    var _by1 = KD_ST_Y2 - 54;
-    var _bh = point_in_rectangle(_mx, _my, _bx1, _by1, KD_ST_X2 - 20, KD_ST_Y2 - 18);
-    draw_set_colour(make_colour_rgb(12, 44, 28));
-    draw_roundrect_ext(_bx1, _by1, KD_ST_X2 - 20, KD_ST_Y2 - 18, 8, 8, false);
-    draw_set_colour(_bh ? _white : make_colour_rgb(64, 190, 110));
-    draw_roundrect_ext(_bx1, _by1, KD_ST_X2 - 20, KD_ST_Y2 - 18, 8, 8, true);
-    draw_set_colour(_white);
-    draw_roundrect_ext(_bx1 + 10, _by1 + 7, _bx1 + 32, _by1 + 29, 4, 4, false);
-    draw_set_colour(_navy);
-    draw_text_transformed(_bx1 + 15, _by1 + 10, "Q", 0.8, 0.8, 0);
-    draw_set_colour(_bh ? _white : make_colour_rgb(140, 240, 170));
-    draw_text_transformed(_bx1 + 44, _by1 + 9, "RESET", 0.9, 0.9, 0);
-
+    var _bx1 = KD_ST_X2 - 150, _by1 = KD_ST_Y2 - 54, _bx2 = KD_ST_X2 - 20, _by2 = KD_ST_Y2 - 18;   // (same box the click uses)
+    var _bh = point_in_rectangle(_mx, _my, _bx1, _by1, _bx2, _by2);
+    if (_bh) { kd_glow_rect(_bx1, _by1, _bx2, _by2, _teal, 1); draw_set_colour(_teal); draw_rectangle(_bx1, _by1, _bx2, _by2, false); }
+    draw_set_colour(_teal);
+    draw_rectangle(_bx1, _by1, _bx2, _by2, true);
     draw_set_halign(fa_center);
-    draw_set_colour(_dim);
-    draw_text_transformed(640, KD_ST_Y2 - 34, "K or ESC = close", 0.75, 0.75, 0);
+    draw_set_valign(fa_middle);
+    draw_set_colour(_bh ? KD_INV_INK : _teal);
+    draw_text_transformed((_bx1 + _bx2) / 2, (_by1 + _by2) / 2 + 1, kd_touch_on() ? "RESET" : "RESET  [Q]", kd_ts(0.75), kd_ts(0.75), 0);
+    draw_set_valign(fa_top);
+    draw_set_colour(KD_INV_FAINT);
+    if (!kd_touch_on()) draw_text_transformed(640, KD_ST_Y2 - 42, "K or ESC = close", 0.65, 0.65, 0);   // (phones: the BACK button closes it)
     draw_set_halign(fa_left);
 
-    // ---------- tooltip for the node under the mouse ----------
+    // ---------- tooltip: slate glass, a glowing teal line on top, white name, light text ----------
     if (st_hover != "")
     {
         var _n = kd_skill_def(st_hover);
         var _own = kd_skill_has(_n.key);
         var _avail = !_own && (_n.req == "" || kd_skill_has(_n.req));
         var _w = 330;
-        var _dh = string_height_ext(_n.desc, 22, (_w - 28) / 0.8) * 0.8;
-        var _h = 14 + 28 + _dh + 10 + 22 + 12;
+        var _dh = string_height_ext(_n.desc, 28, (_w - 28) / kd_ts(0.75)) * kd_ts(0.75);
+        var _h = 14 + 26 + _dh + 10 + 20 + 12;
         var _tx = clamp(_n.gx + KD_ST_R + 18, KD_ST_X1 + 8, KD_ST_X2 - _w - 8);
         if (_n.gx > 900) _tx = _n.gx - KD_ST_R - 18 - _w;
-        var _tyy = clamp(_n.gy - _h / 2, KD_ST_Y1 + 60, KD_ST_Y2 - _h - 60);
-        draw_set_alpha(0.96);
-        draw_set_colour(make_colour_rgb(4, 20, 12));
-        draw_roundrect_ext(_tx, _tyy, _tx + _w, _tyy + _h, 10, 10, false);
+        var _tyy = clamp(_n.gy - _h / 2, KD_ST_Y1 + 60, KD_ST_Y2 - _h - 70);
+        draw_set_alpha(0.95);
+        draw_set_colour(make_colour_rgb(22, 24, 34));
+        draw_rectangle(_tx, _tyy, _tx + _w, _tyy + _h, false);
         draw_set_alpha(1);
-        draw_set_colour(_cyan);
-        draw_roundrect_ext(_tx, _tyy, _tx + _w, _tyy + _h, 10, 10, true);
-        draw_text_transformed(_tx + 14, _tyy + 12, _n.name, 1.1, 1.1, 0);
-        draw_set_colour(_white);
-        draw_text_ext_transformed(_tx + 14, _tyy + 42, _n.desc, 22, (_w - 28) / 0.8, 0.8, 0.8, 0);
+        kd_glow_line(_tx, _tyy, _tx + _w, _teal);
+        kd_glow_text(_tx + 14, _tyy + 12, _n.name, KD_INV_TITLE, 0.95, 0.6, _teal);
+        draw_set_colour(KD_INV_DIM);
+        draw_text_ext_transformed(_tx + 14, _tyy + 40, _n.desc, 28, (_w - 28) / kd_ts(0.75), kd_ts(0.75), kd_ts(0.75), 0);
         var _line = "";
-        var _lc = _gold;
+        var _lc = _pink;
         if (_own)
         {
             _line = "Unlocked";
-            _lc = make_colour_rgb(64, 226, 110);
+            _lc = _teal;
             if (_n.page == 1) _line = (global.kd_trail == _n.key) ? "Wearing this trail" : "Click to wear";
         }
-        else if (!_avail)
-        {
-            _line = "Needs: " + kd_skill_def(_n.req).name;
-            _lc = make_colour_rgb(235, 90, 100);
-        }
-        else if (global.kd_chips < _n.cost)
-        {
-            _line = "Costs " + string(_n.cost) + " chips - you have " + string(global.kd_chips);
-            _lc = make_colour_rgb(235, 90, 100);
-        }
+        else if (!_avail) { _line = "Needs: " + kd_skill_def(_n.req).name; _lc = KD_INV_FAINT; }
+        else if (global.kd_chips < _n.cost) { _line = "Costs " + string(_n.cost) + " chips - you have " + string(global.kd_chips); _lc = make_colour_rgb(150, 70, 86); }
         else _line = "Click to unlock  -  " + string(_n.cost) + " chips";
         draw_set_colour(_lc);
-        draw_text_transformed(_tx + 14, _tyy + 42 + _dh + 10, _line, 0.8, 0.8, 0);
+        draw_text_transformed(_tx + 14, _tyy + 40 + _dh + 10, _line, kd_ts(0.75), kd_ts(0.75), 0);
     }
     draw_set_colour(c_white);
     draw_set_alpha(1);
 }
 
-/// small "[K] Skills  (o) 12" pill under the ability buttons
+/// "[K] Skill tree  (o) 12" bar under the player card (inventory style)
 function kd_skill_hud_draw()
 {
     kd_skills_init();
-    var _x1 = 16;
-    var _y1 = 206;
-    var _w  = 212;
+    var _x1 = 16, _y1 = 16 + KD_CARD_H + 8, _w = KD_SB_W, _h = KD_SB_MIN_H;
     var _f  = global.kd_chip_flash / 30;
-    draw_set_alpha(0.85);
-    draw_set_colour(merge_colour(make_colour_rgb(18, 22, 30), make_colour_rgb(120, 90, 10), _f));
-    draw_roundrect_ext(_x1, _y1, _x1 + _w, _y1 + 30, 10, 10, false);
-    draw_set_alpha(1);
-    draw_set_colour(merge_colour(make_colour_rgb(160, 168, 180), make_colour_rgb(255, 214, 60), _f));
-    draw_roundrect_ext(_x1, _y1, _x1 + _w, _y1 + 30, 10, 10, true);
-    draw_roundrect_ext(_x1 + 6, _y1 + 5, _x1 + 26, _y1 + 25, 6, 6, true);
-    draw_set_halign(fa_center);
-    draw_text_transformed(_x1 + 16, _y1 + 7, "K", 0.8, 0.8, 0);
-    draw_set_halign(fa_left);
-    draw_text_transformed(_x1 + 34, _y1 + 7, "Skill tree", 0.8, 0.8, 0);
-    kd_draw_chip(_x1 + _w - 58, _y1 + 15, 7);
-    draw_set_colour(make_colour_rgb(255, 214, 60));
-    draw_text_transformed(_x1 + _w - 44, _y1 + 7, string(global.kd_chips), 0.8, 0.8, 0);
+    var _yel = make_colour_rgb(255, 214, 60);
+    kd_inv_panel(_x1, _y1, _x1 + _w, _y1 + _h, merge_colour(KD_INV_GREEN, _yel, _f), 0.3 + _f * 0.5);
+    var _ts = kd_ts(kd_touch_on() ? 0.9 : 0.72);
+    draw_set_valign(fa_middle);
+    if (!kd_touch_on())
+    {
+        kd_inv_cell(_x1 + 6, _y1 + _h / 2 - 10, _x1 + 26, _y1 + _h / 2 + 10, KD_INV_LINE, KD_INV_GREEN, 0.4);
+        draw_set_halign(fa_center);
+        draw_set_colour(KD_INV_GREEN);
+        draw_text_transformed(_x1 + 16, _y1 + _h / 2, "K", kd_ts(0.65), kd_ts(0.65), 0);
+        draw_set_halign(fa_left);
+    }
+    var _lx = kd_touch_on() ? _x1 + 12 : _x1 + 34;
+    draw_set_colour(merge_colour(KD_INV_TITLE, _yel, _f));
+    var _ss = kd_fit_scale("SKILL TREE", _ts, _w - 70 - (_lx - _x1));
+    draw_text_transformed(_lx, _y1 + _h / 2, "SKILL TREE", _ss, _ss, 0);
+    kd_draw_chip(_x1 + _w - 62, _y1 + _h / 2, 8);
+    draw_set_colour(_yel);
+    draw_text_transformed(_x1 + _w - 48, _y1 + _h / 2, string(global.kd_chips), _ts, _ts, 0);
+    draw_set_valign(fa_top);
     draw_set_colour(c_white);
 }
 

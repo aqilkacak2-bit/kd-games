@@ -1,4 +1,13 @@
 /// obj_kd_girl_npc - Step
+// thrown by an explosion (scr_kd_weapons)
+if (kd_tumbling(id) && hp > 0)
+{
+    kd_tumble_step();
+    anim_t += 1;
+    if (hit_flash > 0) hit_flash -= 1;
+    if (burn > 0) burn -= 1;
+    exit;
+}
 wander_timer -= 1;
 if (wander_timer <= 0)
 {

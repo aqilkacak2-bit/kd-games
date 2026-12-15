@@ -23,11 +23,15 @@ function kd_minimap_zones()
     if (room == rm_dungeon) return [["NEON DUNGEON", 8, 8, 472, 208]];
     if (room == rm_kl)      return [["JALAN BUKIT BINTANG", 8, 60, 470, 208], ["LRT TERRACE", 480, 90, 660, 120], ["KD LAB HQ", 700, 40, 940, 208]];
     if (room == rm_rooftop) return [["ROOFTOP", 0, 60, 480, 150]];
+    if (room == rm_pond)    return [["TAMAN NEON", 0, 150, 640, 262]];
+    if (room == rm_busstop) return [["HENTIAN BAS", 0, 180, 640, 240]];
     return [["CHARACTER LAB", 0, 20, 320, 150]];
 }
 
 function kd_minimap_draw(_x2, _y2, _maxw, _maxh, _big)
 {
+    if (kd_gen_room()) return kd_gmap_draw(_x2, _y2, _maxw, _maxh, _big);   // generated rooms: the loot map (scr_kd_gmap)
+    if (kd_net_wanted()) return kd_gmap_draw(_x2, _y2, _maxw, _maxh, _big, kd_net_room_title());   // Multiplayer: the same map style (scr_kd_net)
     var _green  = make_colour_rgb(64, 226, 110);
     var _dim    = make_colour_rgb(28, 92, 58);
     var _bg     = make_colour_rgb(8, 17, 14);
@@ -55,7 +59,7 @@ function kd_minimap_draw(_x2, _y2, _maxw, _maxh, _big)
         draw_set_colour(c_black);
         draw_rectangle(0, 0, 1280, 720, false);
     }
-    var _txs = 0.75;            // text scale
+    var _txs = kd_ts(0.75);     // text scale (bigger on a phone)
     if (_big) _txs = 1;
     var _top = _y1 - _pad - _bar;
 
@@ -75,6 +79,8 @@ function kd_minimap_draw(_x2, _y2, _maxw, _maxh, _big)
     if (room == rm_main)    _file = "kd_lab.map";
     if (room == rm_range)   _file = "range.map";
     if (room == rm_rooftop) _file = "rooftop.map";
+    if (room == rm_pond)    _file = "taman_neon.map";
+    if (room == rm_busstop) _file = "hentian_bas.map";
     if (room == rm_kl)      _file = "kuala_lumpur.map";
     if (room == rm_dungeon) _file = "neon_dungeon.map";
     if (room == rm_showcase) _file = "showcase.map";
@@ -195,7 +201,7 @@ function kd_minimap_draw(_x2, _y2, _maxw, _maxh, _big)
         {
             draw_set_colour(_grey);
             draw_set_halign(fa_center);
-            draw_text_transformed(_sx, _sy + 6, kd_station_name(station), 0.6, 0.6, 0);
+            draw_text_transformed(_sx, _sy + 6, kd_station_name(station), kd_ts(0.6), kd_ts(0.6), 0);
             draw_set_halign(fa_left);
         }
     }
@@ -214,7 +220,7 @@ function kd_minimap_draw(_x2, _y2, _maxw, _maxh, _big)
         if (_big && !is_undefined(weapon))
         {
             draw_set_halign(fa_center);
-            draw_text_transformed(_wx, _wy + 7, weapon.name, 0.6, 0.6, 0);
+            draw_text_transformed(_wx, _wy + 7, weapon.name, kd_ts(0.6), kd_ts(0.6), 0);
             draw_set_halign(fa_left);
         }
     }
@@ -274,15 +280,15 @@ function kd_minimap_draw(_x2, _y2, _maxw, _maxh, _big)
     {
         var _ly2 = _y2 + _pad + 4;
         var _lx2 = _x1;
-        draw_set_colour(make_colour_rgb(255, 204, 64)); draw_text_transformed(_lx2, _ly2, "* new station", 0.8, 0.8, 0); _lx2 += 140;
-        draw_set_colour(_grey);   draw_text_transformed(_lx2, _ly2, "# visited", 0.8, 0.8, 0);        _lx2 += 110;
-        draw_set_colour(_blue);   draw_text_transformed(_lx2, _ly2, "| door", 0.8, 0.8, 0);           _lx2 += 90;
-        draw_set_colour(_orange); draw_text_transformed(_lx2, _ly2, "v weapon", 0.8, 0.8, 0);         _lx2 += 110;
-        draw_set_colour(_blue);   draw_text_transformed(_lx2, _ly2, "o people", 0.8, 0.8, 0);         _lx2 += 100;
-        draw_set_colour(_green);  draw_text_transformed(_lx2, _ly2, "> you", 0.8, 0.8, 0);
+        draw_set_colour(make_colour_rgb(255, 204, 64)); draw_text_transformed(_lx2, _ly2, "* new station", kd_ts(0.8), kd_ts(0.8), 0); _lx2 += 140;
+        draw_set_colour(_grey);   draw_text_transformed(_lx2, _ly2, "# visited", kd_ts(0.8), kd_ts(0.8), 0);        _lx2 += 110;
+        draw_set_colour(_blue);   draw_text_transformed(_lx2, _ly2, "| door", kd_ts(0.8), kd_ts(0.8), 0);           _lx2 += 90;
+        draw_set_colour(_orange); draw_text_transformed(_lx2, _ly2, "v weapon", kd_ts(0.8), kd_ts(0.8), 0);         _lx2 += 110;
+        draw_set_colour(_blue);   draw_text_transformed(_lx2, _ly2, "o people", kd_ts(0.8), kd_ts(0.8), 0);         _lx2 += 100;
+        draw_set_colour(_green);  draw_text_transformed(_lx2, _ly2, "> you", kd_ts(0.8), kd_ts(0.8), 0);
         draw_set_halign(fa_right);
         draw_set_colour(_grey);
-        draw_text_transformed(_x2, _ly2, "M = close", 0.8, 0.8, 0);
+        draw_text_transformed(_x2, _ly2, "M = close", kd_ts(0.8), kd_ts(0.8), 0);
         draw_set_halign(fa_left);
     }
 
@@ -311,7 +317,7 @@ function kd_minimap_mini_draw(_x2, _y2)
     draw_set_colour(_green);                        draw_circle(_x1 + 30, _ty, 3, false);
     draw_set_halign(fa_right);
     draw_set_valign(fa_middle);
-    draw_text_transformed(_x2 - 10, _ty + 1, "MAP  M", 0.75, 0.75, 0);
+    draw_text_transformed(_x2 - 10, _ty + 1, "MAP  M", kd_ts(0.75), kd_ts(0.75), 0);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
     draw_set_colour(c_white);

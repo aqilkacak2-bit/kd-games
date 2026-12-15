@@ -51,13 +51,17 @@ function kd_grenade_throw_step(_p)
         if (throw_t <= 0) { throw_ang = 0; return; }
         throw_t  -= 1;
         throw_ang = kd_throw_angle(throw_t);
-        facing    = (mouse_x >= x) ? 1 : -1;      // face where you throw
+        // touch controls: thrown the way the gun is aiming (a point 140 px out that way); mouse: at the mouse
+        var _ad = kd_aim_dir(id, x, y - 12);
+        var _tx = kd_touch_on() ? x + lengthdir_x(140, _ad) : kd_mouse_wx();
+        var _ty = kd_touch_on() ? y - 12 + lengthdir_y(140, _ad) : mouse_y;
+        facing    = (_tx >= x) ? 1 : -1;          // face where you throw
         if (!thrown && throw_t <= KD_THROW_TIME * 0.5)
         {
             thrown = true;
             var _h    = kd_throw_hand(id);
-            var _dir  = point_direction(_h[0], _h[1], mouse_x, mouse_y);
-            var _dist = point_distance(_h[0], _h[1], mouse_x, mouse_y);
+            var _dir  = point_direction(_h[0], _h[1], _tx, _ty);
+            var _dist = point_distance(_h[0], _h[1], _tx, _ty);
             var _g = instance_create_depth(_h[0], _h[1], depth - 1, obj_bullet);
             _g.kind         = "grenade";
             _g.thrown       = true;
@@ -125,15 +129,70 @@ function kd_box_break(_box)
     {
         if (broken) return;
         broken = true;
-        var _it = instance_create_depth(x + 8, y + 12, depth - 1, obj_item);
-        _it.type = item;
-        _it.vsp  = -2.6;
+        // fresh dice for the loot: the generated rooms (and the duel tower) seed the random numbers for their
+        // layout, which made every crate roll the same loot (always the Oni mask, never a weapon)
+        random_set_seed((get_timer() + current_time * 7919 + irandom(99999)) mod 2147483647);
+        // a crate STACKED on this one is about to drop into its place - and onto the loot, where you couldn't reach it.
+        // So then the loot pops out BESIDE the stack, on whichever side is open (_lx = how far it moves sideways)
+        var _lx = 0;
+        if (collision_rectangle(x - 2, y - 12, x + 19, y - 2, obj_item_box, false, true) != noone)
+        {
+            var _cx = x + 8, _s0 = choose(-1, 1);
+            for (var _k = 0; _k < 2; _k++)
+            {
+                var _sd = (_k == 0) ? _s0 : -_s0, _ix = _cx + _sd * 28;
+                if (_ix > 8 && _ix < room_width - 8 && collision_rectangle(_ix - 7, y - 4, _ix + 7, y + 16, obj_solid, false, true) == noone) { _lx = _sd * 28; break; }
+            }
+        }
+        // crates (obj_crate) often hold a weapon you have not found yet instead of an item (scr_kd_weapons)
+        // crates: sometimes an ACCESSORY to wear (obj_acc_pickup: a random bonus - damage, health or speed),
+        // otherwise maybe a weapon you have not found, otherwise the item inside
+        // ...but not every crate holds something: an EMPTY one just splinters (the vault key can still turn up)
+        var _twr = (room == rm_duel_tower);                                  // (duel tower: same loot as single-player, just no door keys)
+        var _empty = (object_index == obj_crate) && (random(1) < (_twr ? 0 : KD_CRATE_EMPTY_CHANCE));   // (duel tower: never empty)
+        var _acc = !_empty && (object_index == obj_crate) && (random(1) < KD_CRATE_ACC_CHANCE);
+        if (_acc) instance_create_depth(x + 8 + _lx, y + 18, depth - 1, obj_acc_pickup);
+        if (!_empty && object_index == obj_crate && random(1) < (_twr ? 0.2 : KD_CRATE_BUFF_CHANCE)) instance_create_depth(x + 4 + _lx, y + 18, depth - 1, obj_buff_pickup);   // a buff icon to walk into (scr_kd_buffs)
+        if (!_twr && object_index == obj_crate && random(1) < KD_CRATE_KEY_CHANCE)                // sometimes a KEY for a SEALED door (scr_kd_dialog)
+        {
+            var _key = instance_create_depth(x + 12 + _lx, y + 8, depth - 1, obj_key_pickup);
+            _key.falls = true;
+            _key.vsp   = -2.4;
+        }
+        var _weapon = !_empty && !_acc && (object_index == obj_crate) && kd_crate_weapon_drop(x + 8 + _lx, y + 6);
+        if (!_empty && !_weapon && !_acc)
+        {
+            var _it = instance_create_depth(x + 8 + _lx, y + 12, depth - 1, obj_item);
+            _it.type = item;
+            _it.vsp  = -2.6;
+        }
+        if (object_index == obj_crate) kd_crate_shards(x + 8, y + 8, depth - 1);   // the 7 wooden pieces fly apart
         kd_vfx_impact(x + 8, y + 8, 90, false, make_colour_rgb(176, 124, 70), 90, y + 16, 1.1);
         kd_sfx_p(snd_hit, 0.6, 0.05, 0.9);
-        kd_sfx_p(snd_skid, 1.4, 0.05, 0.5);
+        if (object_index == obj_crate) kd_sfx_p(choose(snd_wood_crack_1, snd_wood_crack_2), 0.9, 0.08, 1);   // the crate splinters apart
+        else kd_sfx_p(snd_skid, 1.4, 0.05, 0.5);
         instance_destroy();
     }
 }
+
+/// a broken crate bursts into its 7 pieces (spr_crate_shard frames 0-6, obj_crate_shard)
+function kd_crate_shards(_x, _y, _depth)
+{
+    var _n = sprite_get_number(spr_crate_shard);
+    for (var i = 0; i < _n; i++)
+    {
+        var _s = instance_create_depth(_x + irandom_range(-6, 6), _y + irandom_range(-6, 4), _depth, obj_crate_shard);
+        _s.image_index = i;
+        _s.hsp = random_range(-3.2, 3.2);
+        _s.vsp = random_range(-5.5, -2.5);
+    }
+}
+
+#macro KD_CRATE_EMPTY_CHANCE 0.35  // chance a broken crate is EMPTY (no item / weapon / accessory / buff)
+#macro KD_CRATE_KEY_CHANCE 0.05  // chance a broken crate drops a KEY (opens one SEALED vault door - obj_key_door)
+#macro KD_CRATE_ACC_CHANCE 0.18  // chance a broken crate drops a wearable accessory with a bonus (obj_acc_pickup)
+#macro KD_ITEM_ART_SCALE 0.75   // size of the grenade / health pickup art (1 = the art's full size)
+#macro KD_GRENADE_ART_SCALE 0.45   // size of a thrown grenade / the one in your hand (same art, spr_item_grenade)
 
 function kd_item_frame(_type)
 {

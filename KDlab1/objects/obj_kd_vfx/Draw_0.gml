@@ -2,7 +2,6 @@
 switch (kind)
 {
     case "impact":       kd_vfx_impact_draw();       break;
-    case "blood":        kd_vfx_blood_draw();        break;
     case "fire":         kd_vfx_fire_draw();         break;
     case "shield":       kd_vfx_shield_draw();       break;
     case "powerup":      kd_vfx_powerup_draw();      break;

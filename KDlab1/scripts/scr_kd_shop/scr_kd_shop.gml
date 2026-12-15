@@ -137,9 +137,9 @@ function kd_pets_panel_step(_mx, _my, _click)
     pb_t += 1;
     var _c = kd_pet_choices();
     var _n = array_length(_c);
-    if (keyboard_check_pressed(vk_escape)) { pets_open = false; kd_sfx(snd_ui_close); return; }
-    if (keyboard_check_pressed(ord("A")) || keyboard_check_pressed(vk_left))  { pb_sel = (pb_sel - 1 + _n) mod _n; kd_sfx(snd_ui_click); }
-    if (keyboard_check_pressed(ord("D")) || keyboard_check_pressed(vk_right)) { pb_sel = (pb_sel + 1) mod _n; kd_sfx(snd_ui_click); }
+    if (kd_key_pressed(vk_escape)) { pets_open = false; kd_sfx(snd_ui_close); return; }
+    if (kd_key_pressed(ord("A")) || kd_key_pressed(vk_left))  { pb_sel = (pb_sel - 1 + _n) mod _n; kd_sfx(snd_ui_click); }
+    if (kd_key_pressed(ord("D")) || kd_key_pressed(vk_right)) { pb_sel = (pb_sel + 1) mod _n; kd_sfx(snd_ui_click); }
     for (var _i = 0; _i < _n; _i++)
     {
         var _x1 = kd_pets_card_x(_i);
@@ -149,7 +149,7 @@ function kd_pets_panel_step(_mx, _my, _click)
             if (_click) { kd_pets_choose(_i); pets_open = false; return; }
         }
     }
-    if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space) || keyboard_check_pressed(ord("E")))
+    if (kd_key_pressed(vk_enter) || kd_key_pressed(vk_space) || kd_key_pressed(ord("E")))
     {
         kd_pets_choose(pb_sel);
         pets_open = false;
@@ -162,7 +162,8 @@ function kd_pets_panel_draw()
     kd_neon_panel(200, 110, 1080, 560, "ROBOT PET BAY");
     draw_set_halign(fa_center);
     draw_set_colour(make_colour_rgb(140, 200, 160));
-    draw_text_transformed(640, 160, "Pick a companion. It follows you everywhere and fights in the Neon Dungeon.", 0.8, 0.8, 0);
+    var _ps = kd_fit_scale("Pick a companion. It follows you everywhere and fights in the Neon Dungeon.", kd_ts(0.8), 840);
+    draw_text_transformed(640, 160, "Pick a companion. It follows you everywhere and fights in the Neon Dungeon.", _ps, _ps, 0);
     for (var _i = 0; _i < array_length(_c); _i++)
     {
         var _x1 = kd_pets_card_x(_i);
@@ -182,18 +183,22 @@ function kd_pets_panel_draw()
             draw_line(_cx - 18, 308, _cx + 18, 272);
         }
         draw_set_colour(_hv ? c_white : make_colour_rgb(170, 220, 190));
-        draw_text_transformed(_cx, 352, _c[_i][1], 0.85, 0.85, 0);
+        var _ns = kd_fit_scale(_c[_i][1], kd_ts(0.85), KD_PB_CW - 8);
+        draw_text_transformed(_cx, 352, _c[_i][1], _ns, _ns, 0);
         if (_on)
         {
             draw_set_colour(make_colour_rgb(255, 214, 60));
-            draw_text_transformed(_cx, 386, "SELECTED", 0.7, 0.7, 0);
+            draw_text_transformed(_cx, 386, "SELECTED", kd_ts(0.7), kd_ts(0.7), 0);
         }
     }
     var _d = _c[pb_sel];
     draw_set_colour(c_white);
-    draw_text_transformed(640, 450, _d[1] + "  -  " + _d[2], 0.95, 0.95, 0);
+    var _ds = kd_fit_scale(_d[1] + "  -  " + _d[2], kd_ts(0.95), 840);
+    draw_text_transformed(640, 450, _d[1] + "  -  " + _d[2], _ds, _ds, 0);
     draw_set_colour(make_colour_rgb(50, 140, 90));
-    draw_text_transformed(640, 512, "click or E = choose     A / D = browse     ESC = close     (free, change any time)", 0.7, 0.7, 0);
+    var _hk = kd_touch_on() ? "tap a pet to choose it   (free, change any time)" : "click or E = choose     A / D = browse     ESC = close     (free, change any time)";
+    var _hs = kd_fit_scale(_hk, kd_ts(0.7), 840);
+    draw_text_transformed(640, 512, _hk, _hs, _hs, 0);
     draw_set_halign(fa_left);
     draw_set_colour(c_white);
 }
@@ -241,7 +246,7 @@ function kd_shop_panel_step(_mx, _my, _click)
 {
     sh_t += 1;
     if (sh_pulse > 0) sh_pulse -= 1;
-    if (keyboard_check_pressed(vk_escape) || keyboard_check_pressed(ord("E"))) { shop_open = false; kd_sfx(snd_ui_close); return; }
+    if (kd_key_pressed(vk_escape) || kd_key_pressed(ord("E"))) { shop_open = false; kd_sfx(snd_ui_close); return; }
     var _d = kd_run_items();
     var _h = -1;
     for (var _i = 0; _i < array_length(_d); _i++)
@@ -263,7 +268,8 @@ function kd_shop_panel_draw()
     draw_text_transformed(1126, 110, string(global.kd_chips), 1, 1, 0);
     draw_set_halign(fa_center);
     draw_set_colour(make_colour_rgb(140, 200, 160));
-    draw_text_transformed(640, 146, "Items you buy go in your backpack. You start your next Neon Dungeon run with them.", 0.78, 0.78, 0);
+    var _ss = kd_fit_scale("Items you buy go in your backpack. You start your next Neon Dungeon run with them.", kd_ts(0.78), 1060);
+    draw_text_transformed(640, 146, "Items you buy go in your backpack. You start your next Neon Dungeon run with them.", _ss, _ss, 0);
     draw_set_halign(fa_left);
 
     for (var _i = 0; _i < array_length(_d); _i++)
@@ -281,10 +287,11 @@ function kd_shop_panel_draw()
         draw_sprite_ext(spr_run_items, _it.icon, _x1 + KD_SH_CW / 2, _y1 + 44 + _bob, 3.5, 3.5, 0, c_white, _can ? 1 : 0.55);
         draw_set_halign(fa_center);
         draw_set_colour(_hv ? c_white : make_colour_rgb(170, 220, 190));
-        draw_text_transformed(_x1 + KD_SH_CW / 2, _y1 + 74, _it.name, 0.62, 0.62, 0);
+        var _ns = kd_fit_scale(_it.name, kd_ts(0.62), KD_SH_CW - 8);
+        draw_text_transformed(_x1 + KD_SH_CW / 2, _y1 + 74, _it.name, _ns, _ns, 0);
         kd_draw_chip(_x1 + KD_SH_CW / 2 - 12, _y1 + 104, 6);
         draw_set_colour(_can ? make_colour_rgb(255, 214, 60) : make_colour_rgb(235, 90, 100));
-        draw_text_transformed(_x1 + KD_SH_CW / 2 + 8, _y1 + 95, string(_price), 0.75, 0.75, 0);
+        draw_text_transformed(_x1 + KD_SH_CW / 2 + 8, _y1 + 95, string(_price), kd_ts(0.75), kd_ts(0.75), 0);
         draw_set_halign(fa_left);
         var _n = kd_backpack_count(_it.key);
         if (_n > 0)
@@ -293,7 +300,7 @@ function kd_shop_panel_draw()
             draw_roundrect_ext(_x1 + KD_SH_CW - 34, _y1 + 6, _x1 + KD_SH_CW - 6, _y1 + 26, 6, 6, false);
             draw_set_colour(make_colour_rgb(6, 40, 20));
             draw_set_halign(fa_center);
-            draw_text_transformed(_x1 + KD_SH_CW - 20, _y1 + 8, "x" + string(_n), 0.6, 0.6, 0);
+            draw_text_transformed(_x1 + KD_SH_CW - 20, _y1 + 8, "x" + string(_n), kd_ts(0.6), kd_ts(0.6), 0);
             draw_set_halign(fa_left);
         }
     }
@@ -308,15 +315,16 @@ function kd_shop_panel_draw()
         draw_set_colour(_h.col);
         kd_title_text(190, _by + 6, _h.name, 1.2, 1.2, 0);
         draw_set_colour(c_white);
-        draw_text_transformed(190, _by + 36, _h.desc, 0.85, 0.85, 0);
+        var _dsc = kd_fit_scale(_h.desc, kd_ts(0.85), 980);
+        draw_text_transformed(190, _by + 36, _h.desc, _dsc, _dsc, 0);
         draw_set_colour((global.kd_chips >= _pr) ? make_colour_rgb(64, 226, 110) : make_colour_rgb(235, 90, 100));
-        draw_text_transformed(190, _by + 62, (global.kd_chips >= _pr) ? "Click to buy - " + string(_pr) + " chips" : "Needs " + string(_pr) + " chips - you have " + string(global.kd_chips), 0.8, 0.8, 0);
+        draw_text_transformed(190, _by + 62, (global.kd_chips >= _pr) ? (kd_touch_on() ? "Tap to buy - " : "Click to buy - ") + string(_pr) + " chips" : "Needs " + string(_pr) + " chips - you have " + string(global.kd_chips), kd_ts(0.8), kd_ts(0.8), 0);
     }
     // backpack
     var _bx = 120;
     var _byy = 572;
     draw_set_colour(make_colour_rgb(140, 200, 160));
-    draw_text_transformed(_bx, _byy, "Backpack:", 0.8, 0.8, 0);
+    draw_text_transformed(_bx, _byy, "Backpack:", kd_ts(0.8), kd_ts(0.8), 0);
     _bx += 100;
     var _any = false;
     for (var _k = 0; _k < array_length(_d); _k++)
@@ -326,17 +334,17 @@ function kd_shop_panel_draw()
         _any = true;
         draw_sprite_ext(spr_run_items, _d[_k].icon, _bx + 12, _byy + 10, 1.5, 1.5, 0, c_white, 1);
         draw_set_colour(c_white);
-        if (_n2 > 1) draw_text_transformed(_bx + 22, _byy + 8, "x" + string(_n2), 0.55, 0.55, 0);
+        if (_n2 > 1) draw_text_transformed(_bx + 22, _byy + 8, "x" + string(_n2), kd_ts(0.55), kd_ts(0.55), 0);
         _bx += 44;
     }
     if (!_any)
     {
         draw_set_colour(make_colour_rgb(50, 96, 70));
-        draw_text_transformed(_bx, _byy, "empty", 0.8, 0.8, 0);
+        draw_text_transformed(_bx, _byy, "empty", kd_ts(0.8), kd_ts(0.8), 0);
     }
     draw_set_halign(fa_right);
     draw_set_colour(make_colour_rgb(50, 140, 90));
-    draw_text_transformed(1170, 612, "click = buy     E / ESC = close", 0.7, 0.7, 0);
+    draw_text_transformed(1170, 612, "click = buy     E / ESC = close", kd_ts(0.7), kd_ts(0.7), 0);
     draw_set_halign(fa_left);
     draw_set_colour(c_white);
 }

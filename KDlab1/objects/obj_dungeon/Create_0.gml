@@ -10,7 +10,9 @@ solids    = [];              // [x, y, w, h] of every wall / platform (for drawi
 platforms = [];
 banner    = "";
 banner_t  = 0;
-hue       = (_run.idx * 37) mod 256;
+hue       = irandom(255);
+waves     = 0;               // extra waves still to come in this fight
+wave_n    = 0;
 
 // shell: floor, walls, ceiling
 kd_arena_solid(0, KD_FLOOR_Y, room_width, room_height - KD_FLOOR_Y);
@@ -19,10 +21,13 @@ kd_arena_solid(room_width - 8, 0, 8, KD_FLOOR_Y);
 kd_arena_solid(0, 0, room_width, 8);
 
 // platforms
-var _L = kd_arena_layouts();
-var _lay = _L[1 + irandom(array_length(_L) - 2)];
-if (type == "boss") _lay = _L[0];
-if (type == "treasure" || type == "shop") _lay = [];      // calm, empty rooms
+var _lay = [];                                             // treasure / shop: calm, empty rooms
+if (type == "fight") _lay = kd_arena_generate();           // new platforms every time
+if (type == "boss")
+{
+    var _L = kd_boss_layouts();
+    _lay = _L[irandom(array_length(_L) - 1)];
+}
 for (var _i = 0; _i < array_length(_lay); _i++)
 {
     var _p = _lay[_i];
@@ -37,14 +42,20 @@ with (obj_player)
     y = KD_FLOOR_Y;
     xstart = x;
     ystart = y;
-    if (_run.hp > 0) hp = min(hp_max, _run.hp);
+    if (_run.hp > 0)
+    {
+        if (variable_instance_exists(id, "hp_max")) hp = min(hp_max, _run.hp);
+        else hp_carry = _run.hp;           // (web build: its Create hasn't run yet - it picks this up)
+    }
 }
 kd_pets_sync();
 
 switch (type)
 {
     case "fight":
-        kd_arena_wave(3 + _run.idx);
+        wave_n = min(3 + _run.idx, 7);
+        if (_run.idx >= 2 && irandom(99) < 50) waves = 1;      // sometimes a second wave
+        kd_arena_wave(wave_n);
         banner = (_run.idx == 0) ? "NEON DUNGEON - clear every room" : "ARENA " + string(_run.idx + 1);
         break;
     case "treasure":

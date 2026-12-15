@@ -56,3 +56,20 @@ for (var _i = 0; _i < array_length(rockets); _i++)
     draw_line_width(_r.x - lengthdir_x(2, _r.dir), _r.y - lengthdir_y(2, _r.dir), _r.x + lengthdir_x(2, _r.dir), _r.y + lengthdir_y(2, _r.dir), 2);
 }
 draw_set_colour(c_white);
+
+// asleep in a room (wild): a soft "z z" drifting up, and a faint ring on the floor below it
+if (wild)
+{
+    draw_set_font(-1);
+    draw_set_halign(fa_center); draw_set_valign(fa_middle);
+    for (var _zi = 0; _zi < 2; _zi++)
+    {
+        var _zp = ((t / 70) + _zi * 0.5) mod 1;
+        draw_set_alpha((1 - _zp) * 0.8);
+        draw_set_colour(_glow);
+        draw_text_transformed(x + 6 + _zp * 6, y - 10 - _zp * 14, "z", 0.6 + _zp * 0.3, 0.6 + _zp * 0.3, 0);
+    }
+    draw_set_alpha(1);
+    draw_set_halign(fa_left); draw_set_valign(fa_top);
+    draw_set_colour(c_white);
+}
