@@ -66,28 +66,28 @@ function kd_custom_data()
         skin_cols       : [make_colour_rgb(252, 218, 184), make_colour_rgb(254, 199, 156), make_colour_rgb(238, 188, 148), make_colour_rgb(206, 148, 108), make_colour_rgb(156, 100, 70), make_colour_rgb(112, 70, 50)],
         top_names       : ["Open jacket", "Baju kurung", "Blouse", "Hoodie", "T-shirt", "Tech hoodie", "Baju Melayu", "Batik shirt",
                            "Kimono", "Hanbok", "Qipao", "Kurta", "Dashiki", "Poncho", "Lederhosen", "Sari", "Kebaya", "Jubah",
-                           "Fur coat", "Mafia suit", "Leather jacket", "Varsity jacket", "Samurai armour", "Dark armour", "Galaxy coat", "Cyber suit"],
+                           "Fur coat", "Mafia suit", "Leather jacket", "Varsity jacket", "Samurai armour", "Dark armour", "Galaxy coat", "Cyber suit", "Ejen Ali suit"],
         top_spr         : [spr_cz_top_0, spr_cz_top_1, spr_cz_top_2, spr_cz_top_3, spr_cz_top_4, spr_cz_top_5, spr_cz_top_6, spr_cz_top_7,
                            spr_cz_top_8, spr_cz_top_9, spr_cz_top_10, spr_cz_top_11, spr_cz_top_12, spr_cz_top_13, spr_cz_top_14, spr_cz_top_15,
-                           spr_cz_top_16, spr_cz_top_17, spr_cz_top_18, spr_cz_top_19, spr_cz_top_20, spr_cz_top_21, spr_cz_top_22, spr_cz_top_23, spr_cz_top_24, spr_cz_top_25],
+                           spr_cz_top_16, spr_cz_top_17, spr_cz_top_18, spr_cz_top_19, spr_cz_top_20, spr_cz_top_21, spr_cz_top_22, spr_cz_top_23, spr_cz_top_24, spr_cz_top_25, spr_cz_top_26],
         top_short       : [false, false, false, false, true, false, false, true,
-                           false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false],   // (dashiki: short sleeves)
+                           false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false],   // (dashiki: short sleeves)
         // a fixed sleeve colour for the hands (-1 = the top colour / skin for short sleeves, as before) - the armour's dark plate
-        top_sleeve      : [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, make_colour_rgb(34, 38, 56), make_colour_rgb(16, 24, 48), make_colour_rgb(171, 143, 184)],
+        top_sleeve      : [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, make_colour_rgb(34, 38, 56), make_colour_rgb(16, 24, 48), make_colour_rgb(171, 143, 184), make_colour_rgb(99, 115, 130)],
         top_col_names   : ["Forest", "Rose", "Cream", "White", "Mustard", "Black", "Teal", "Navy", "Red", "Purple"],
         top_cols        : [make_colour_rgb(75, 105, 47), make_colour_rgb(196, 82, 116), make_colour_rgb(236, 228, 210), make_colour_rgb(214, 218, 228), make_colour_rgb(212, 158, 44), make_colour_rgb(40, 38, 54), make_colour_rgb(46, 134, 136), make_colour_rgb(44, 52, 96), make_colour_rgb(180, 46, 56), make_colour_rgb(112, 62, 170)],
         bottom_names    : ["Trousers", "Songket skirt", "Long skirt", "Samping", "Kain pelikat",
                            "Shorts + sandals", "Sneakers", "Combat boots", "Rain boots", "Striped socks", "Cargo pants", "Joggers",
-                           "Pleated skirt", "Tutu", "Kilt", "Hakama", "Batik sarong", "Denim skirt", "Dungarees", "Cyber belt", "Cyber boots"],
+                           "Pleated skirt", "Tutu", "Kilt", "Hakama", "Batik sarong", "Denim skirt", "Dungarees", "Cyber belt", "Cyber boots", "Ejen Ali suit"],
         skirt_spr       : [-1, spr_cz_skirt_1, spr_cz_skirt_2, spr_cz_skirt_3, spr_cz_skirt_4,
                            -1, -1, -1, -1, -1, -1, -1,
-                           spr_cz_bot_8, spr_cz_bot_9, spr_cz_bot_10, spr_cz_bot_11, spr_cz_bot_12, spr_cz_bot_13, spr_cz_bot_14, spr_cz_bot_15, -1],
+                           spr_cz_bot_8, spr_cz_bot_9, spr_cz_bot_10, spr_cz_bot_11, spr_cz_bot_12, spr_cz_bot_13, spr_cz_bot_14, spr_cz_bot_15, -1, -1],
         // styles that follow the walk cycle: drawn over the legs with the legs' own frame (-1 = none).
         // leg_skin_spr is white, tinted with your skin tone (bare legs); leg_fx_spr has its own colours (shoes, socks, stripes)
-        leg_skin_spr    : [-1, -1, -1, -1, -1,   spr_cz_legskin_1, -1, -1, -1, -1, -1, -1,   -1, -1, -1, -1, -1, -1, -1, -1, -1],
-        leg_fx_spr      : [-1, -1, -1, -1, -1,   spr_cz_legfx_1, spr_cz_legfx_2, spr_cz_legfx_3, spr_cz_legfx_4, spr_cz_legfx_5, spr_cz_legfx_6, spr_cz_legfx_7,   -1, -1, -1, -1, -1, -1, -1, -1, spr_cz_legfx_8],
-        skirt_over_top  : [false, false, false, true, false,   false, false, false, false, false, false, false,   false, false, false, false, false, false, true, false, false],   // (dungarees: the bib goes over the top)
-        skirt_swing     : [-1, 27, 27, 26, 26,   -1, -1, -1, -1, -1, -1, -1,   28, 27, 28, 26, 26, 27, -1, -1, -1],                      // skirts / samping / sarong, under the waist     // the samping is worn OVER the baju (drawn after the top)
+        leg_skin_spr    : [-1, -1, -1, -1, -1,   spr_cz_legskin_1, -1, -1, -1, -1, -1, -1,   -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+        leg_fx_spr      : [-1, -1, -1, -1, -1,   spr_cz_legfx_1, spr_cz_legfx_2, spr_cz_legfx_3, spr_cz_legfx_4, spr_cz_legfx_5, spr_cz_legfx_6, spr_cz_legfx_7,   -1, -1, -1, -1, -1, -1, -1, -1, spr_cz_legfx_8, spr_cz_legfx_9],
+        skirt_over_top  : [false, false, false, true, false,   false, false, false, false, false, false, false,   false, false, false, false, false, false, true, false, false, false],   // (dungarees: the bib goes over the top)
+        skirt_swing     : [-1, 27, 27, 26, 26,   -1, -1, -1, -1, -1, -1, -1,   28, 27, 28, 26, 26, 27, -1, -1, -1, -1],                      // skirts / samping / sarong, under the waist     // the samping is worn OVER the baju (drawn after the top)
         // face accessories (drawn over the face + hair): the sprite (-1 = none), tinted by acc_cols
         // (spr_cz_acc_3+ are 32x48: the same head template with 16 px of room above it for tall hats / ears)
         acc_names       : ["None", "Oni mask", "Cap", "Pumpkin head", "Space helmet", "Crown", "Viking helmet", "Cat ears", "Halo",
@@ -95,39 +95,39 @@ function kd_custom_data()
                            "Beanie", "Santa hat", "Chef hat", "Devil horns", "Bandana", "Eyepatch", "Ninja mask", "Monocle",
                            "Dragon horns", "Fox ears", "Bear ears", "Goggles", "Pirate hat", "Hair bow", "Headband", "Antenna",
                            "Cowboy hat", "Flower crown", "Samurai helmet", "Beret", "Hard hat", "Knight helmet", "Unicorn horn", "Heart glasses",
-                           "Face mask", "Headphones", "Mushroom cap", "Graduation cap", "Frog hat", "Straw hat", "Laurel wreath"],
+                           "Face mask", "Headphones", "Mushroom cap", "Graduation cap", "Frog hat", "Straw hat", "Laurel wreath", "Ejen Ali helmet"],
         acc_spr         : [-1, spr_cz_acc_1, spr_cz_acc_2, spr_cz_acc_3, spr_cz_acc_4, spr_cz_acc_5, spr_cz_acc_6, spr_cz_acc_7, spr_cz_acc_8,
                            spr_cz_acc_9, spr_cz_acc_10, spr_cz_acc_11, spr_cz_acc_12, spr_cz_acc_13, spr_cz_acc_14, spr_cz_acc_15, spr_cz_acc_16, spr_cz_acc_17,
                            spr_cz_acc_18, spr_cz_acc_19, spr_cz_acc_20, spr_cz_acc_21, spr_cz_acc_22, spr_cz_acc_23, spr_cz_acc_24, spr_cz_acc_25,
                            spr_cz_acc_26, spr_cz_acc_27, spr_cz_acc_28, spr_cz_acc_29, spr_cz_acc_30, spr_cz_acc_31, spr_cz_acc_32, spr_cz_acc_33,
                            spr_cz_acc_34, spr_cz_acc_35, spr_cz_acc_36, spr_cz_acc_37, spr_cz_acc_38, spr_cz_acc_39, spr_cz_acc_40, spr_cz_acc_41,
-                           spr_cz_acc_42, spr_cz_acc_43, spr_cz_acc_44, spr_cz_acc_45, spr_cz_acc_46, spr_cz_acc_47, spr_cz_acc_48],
+                           spr_cz_acc_42, spr_cz_acc_43, spr_cz_acc_44, spr_cz_acc_45, spr_cz_acc_46, spr_cz_acc_47, spr_cz_acc_48, spr_cz_acc_49],
         // covers the face (no emote face drawn under it)
         acc_hides_face  : [false, true, false, true, false, false, false, false, false,
                            false, false, false, false, false, false, true, true, true,
                            false, false, false, false, false, false, true, false,
                            false, false, false, false, false, false, false, false,
                            false, false, false, false, false, true, false, false,
-                           false, false, false, false, false, false, false],
+                           false, false, false, false, false, false, false, true],
         // which gear slot it goes in (scr_kd_gear): "face" (masks, visors, helmets) or "head" (hats, ears, crowns)
         acc_slot        : ["", "face", "head", "face", "face", "head", "head", "head", "head",
                            "head", "head", "head", "head", "head", "head", "face", "face", "face",
                            "head", "head", "head", "head", "head", "face", "face", "face",
                            "head", "head", "head", "face", "head", "head", "head", "head",
                            "head", "head", "head", "head", "head", "face", "head", "face",
-                           "face", "head", "head", "head", "head", "head", "head"],
+                           "face", "head", "head", "head", "head", "head", "head", "face"],
         // wearing one gives a POWER-UP: the attribute its basic version gives (kd_gear_default_item)
         acc_power       : ["", "dmg", "speed", "hp", "armor", "crit", "dmg", "speed", "regen",
                            "crit", "dmg", "speed", "lifesteal", "speed", "regen", "crit", "dmg", "armor",
                            "hp", "regen", "lifesteal", "dmg", "speed", "crit", "speed", "crit",
                            "dmg", "speed", "hp", "crit", "lifesteal", "regen", "speed", "crit",
                            "speed", "regen", "armor", "crit", "armor", "armor", "regen", "lifesteal",
-                           "hp", "speed", "hp", "crit", "speed", "regen", "dmg"],
+                           "hp", "speed", "hp", "crit", "speed", "regen", "dmg", "armor"],
         // floppy accessories sway with the cloth physics (kd_draw_skew_up): the sprite row they bend from (-1 = stiff)
         // and how hard. Bunny ears (11): bend from just above where they meet the head, a bit livelier than hair.
         // (fox ears 27 bend a little from their base; the antenna 33 wobbles from where it meets the head)
-        acc_swing       : [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 16, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,   -1, 16, -1, -1, -1, -1, -1, 16,   -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
-        acc_swing_amp   : [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,   1, 0.6, 1, 1, 1, 1, 1, 1.8,   1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        acc_swing       : [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 16, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,   -1, 16, -1, -1, -1, -1, -1, 16,   -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+        acc_swing_amp   : [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,   1, 0.6, 1, 1, 1, 1, 1, 1.8,   1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         acc_desc        : ["No bonus", "POWER: +30% damage", "POWER: +20% move speed"],
         acc_col_names   : ["Original", "Shadow", "Jade", "Gold", "Ghost"],
         acc_cols        : [c_white, make_colour_rgb(120, 116, 150), make_colour_rgb(150, 236, 180), make_colour_rgb(255, 214, 120), make_colour_rgb(200, 230, 255)],
@@ -151,16 +151,16 @@ function kd_custom_data()
         // HANDS (kd_draw_hand): the fist / forearm recoloured (-1 = skin / sleeve as normal), a detail overlay
         // (spr_cz_hand_fx frame = the type) and glowing pixels (spr_cz_hand_glow) in the chosen glow colour
         hand_names      : ["Normal", "Cybernetic", "Leather glove", "Wrapped", "Power gauntlet", "Robo claw", "Neon ink", "Dark gauntlet", "Emperor",
-                           "Boxing glove", "Ice gauntlet", "Lava fist", "Skeleton", "Zombie", "Golden glove", "Slime", "Ninja wrap", "Crystal", "Rubber glove", "Wooden puppet", "Spiked bracer", "Ghost", "Plasma arm", "Ruby ring", "Cyber"],
+                           "Boxing glove", "Ice gauntlet", "Lava fist", "Skeleton", "Zombie", "Golden glove", "Slime", "Ninja wrap", "Crystal", "Rubber glove", "Wooden puppet", "Spiked bracer", "Ghost", "Plasma arm", "Ruby ring", "Cyber", "Ejen Ali"],
         hand_fist       : [-1, make_colour_rgb(150, 160, 178), make_colour_rgb(46, 42, 54), -1, make_colour_rgb(226, 158, 56), make_colour_rgb(72, 78, 94), -1, make_colour_rgb(52, 46, 62), -1,
-                           make_colour_rgb(210, 40, 50), make_colour_rgb(150, 210, 240), make_colour_rgb(60, 40, 36), make_colour_rgb(236, 230, 214), make_colour_rgb(130, 180, 110), make_colour_rgb(240, 196, 70), make_colour_rgb(110, 230, 120), make_colour_rgb(40, 40, 50), make_colour_rgb(170, 120, 240), make_colour_rgb(250, 210, 60), make_colour_rgb(180, 130, 80), -1, make_colour_rgb(220, 230, 255), make_colour_rgb(60, 64, 80), -1, -1],
+                           make_colour_rgb(210, 40, 50), make_colour_rgb(150, 210, 240), make_colour_rgb(60, 40, 36), make_colour_rgb(236, 230, 214), make_colour_rgb(130, 180, 110), make_colour_rgb(240, 196, 70), make_colour_rgb(110, 230, 120), make_colour_rgb(40, 40, 50), make_colour_rgb(170, 120, 240), make_colour_rgb(250, 210, 60), make_colour_rgb(180, 130, 80), -1, make_colour_rgb(220, 230, 255), make_colour_rgb(60, 64, 80), -1, -1, -1],
         hand_arm        : [-1, make_colour_rgb(96, 104, 124), -1, -1, make_colour_rgb(64, 46, 36), make_colour_rgb(54, 58, 72), -1, make_colour_rgb(34, 30, 42), -1,
-                           make_colour_rgb(236, 236, 236), make_colour_rgb(90, 150, 200), make_colour_rgb(44, 32, 30), make_colour_rgb(200, 194, 178), make_colour_rgb(90, 110, 80), make_colour_rgb(250, 246, 236), make_colour_rgb(80, 200, 100), make_colour_rgb(40, 40, 50), make_colour_rgb(120, 80, 190), make_colour_rgb(250, 210, 60), make_colour_rgb(150, 100, 60), make_colour_rgb(70, 48, 36), make_colour_rgb(190, 200, 235), make_colour_rgb(40, 44, 58), -1, -1],
-        hand_glow       : [false, true, false, false, true, true, true, false, false, false, true, true, false, false, false, true, false, true, false, false, false, true, true, false, false],
+                           make_colour_rgb(236, 236, 236), make_colour_rgb(90, 150, 200), make_colour_rgb(44, 32, 30), make_colour_rgb(200, 194, 178), make_colour_rgb(90, 110, 80), make_colour_rgb(250, 246, 236), make_colour_rgb(80, 200, 100), make_colour_rgb(40, 40, 50), make_colour_rgb(120, 80, 190), make_colour_rgb(250, 210, 60), make_colour_rgb(150, 100, 60), make_colour_rgb(70, 48, 36), make_colour_rgb(190, 200, 235), make_colour_rgb(40, 44, 58), -1, -1, -1],
+        hand_glow       : [false, true, false, false, true, true, true, false, false, false, true, true, false, false, false, true, false, true, false, false, false, true, true, false, false, false],
         hand_desc       : ["Your own two hands.", "Chrome arm, glowing knuckles.", "Black leather, worn in.", "Fighter's wraps.", "Heavy gold gauntlet, charged core.", "Three-prong robot claw.", "Glowing tattoo lines.", "Dark armour gauntlet, gold trim, glowing knuckles.", "Imperial sleeve, gold cuff and red trim.",
                            "A big red boxing glove.", "Frozen solid, frost-blue core.", "Cracked rock with heat glowing through.", "Just the bones.", "Green, stitched and a little rotten.", "Shiny gold with a white cuff.", "Gooey, glowing slime.", "Black wraps, red band.", "A hand of living crystal.", "Yellow rubber, ready for cleaning.", "Carved wood with a ball joint.", "Leather bracer with steel spikes.", "Pale and see-through.", "Dark metal with a plasma core.", "A gold ring with a ruby.", "White cyber fist, lilac plates."],
         // a FULL-SIZE hand sprite that replaces the whole hand (-1 = the normal hand + its details). Origin = the fist.
-        hand_full_spr   : [-1, -1, -1, -1, -1, -1, -1, spr_cz_hand_gauntlet, spr_cz_hand_emperor, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, spr_cz_hand_cyber],
+        hand_full_spr   : [-1, -1, -1, -1, -1, -1, -1, spr_cz_hand_gauntlet, spr_cz_hand_emperor, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, spr_cz_hand_cyber, spr_cz_hand_ejenali],
         hand_col_names  : ["Cyan", "Pink", "Green", "Red", "Gold", "Violet"],
         hand_cols       : [make_colour_rgb(90, 240, 255), make_colour_rgb(255, 80, 180), make_colour_rgb(90, 255, 130), make_colour_rgb(255, 70, 70), make_colour_rgb(255, 210, 80), make_colour_rgb(180, 120, 255)],
         bottom_col_names: ["Brown", "Black", "Denim", "Olive", "Charcoal", "Khaki", "Plum", "Navy"],
@@ -172,7 +172,9 @@ function kd_custom_data()
             { name : "Aina", role : "The AI Researcher", specialty : "Machine learning", look : kd_look_make(2, 2, 2, 2, 2, 2, 2, 7) },
             { name : "Wei Jie", role : "The Speedrunner", specialty : "Competitive coding", look : kd_look_make(3, 3, 3, 0, 3, 3, 0, 2) },
             { name : "Arjun", role : "The Maker", specialty : "Hardware + IoT", look : kd_look_make(4, 4, 4, 4, 4, 4, 0, 3) },
-            { name : "Rina", role : "The Hacker", specialty : "Cybersecurity", look : kd_look_make(5, 5, 5, 0, 5, 5, 0, 4) }
+            { name : "Rina", role : "The Hacker", specialty : "Cybersecurity", look : kd_look_make(5, 5, 5, 0, 5, 5, 0, 4) },
+            // the Ejen Ali suit: helmet (acc 49), suit top (26) + legs (21), the Ejen Ali hand (25); buzz cut so no hair pokes out of the helmet
+            { name : "Ejen Ali", role : "The Agent", specialty : "Gadgets + stealth", look : kd_look_hand(kd_look_make(16, 3, 0, 1, 26, 0, 21, 0, 49, 0), 25, 0) }
         ]
         };
     }
